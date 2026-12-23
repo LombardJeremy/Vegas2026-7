@@ -5,10 +5,13 @@ css.textContent=`.card{cursor:pointer}
 #v3{position:fixed;inset:0;z-index:20;background:radial-gradient(circle,#1d3f46ee,#050c0ef7);display:flex;align-items:center;justify-content:center;perspective:1100px;touch-action:none;animation:v3f .25s;color:#102a2c}
 #v3 .zoom{animation:v3z .5s cubic-bezier(.2,1.3,.4,1)}
 #v3 .obj{position:relative;width:min(80vw,46vh,340px);aspect-ratio:5/7;transform-style:preserve-3d;cursor:grab;user-select:none;-webkit-user-select:none}
-#v3 .face{position:absolute;inset:0;box-sizing:border-box;border:10px solid var(--r);border-radius:18px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fdfcf7;box-shadow:0 0 40px var(--r)}
+#v3 .face{position:absolute;inset:0;box-sizing:border-box;border:10px solid var(--r);border-radius:18px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#0e1114;color:#f2f2f2;box-shadow:0 0 40px var(--r)}
 #v3 .av{display:flex;flex-direction:column;padding:10px;transform:translateZ(1px)}
 #v3 .av img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;pointer-events:none;margin-bottom:8px;flex:none}
-#v3 .av b{font-size:21px}#v3 .av p{margin:3px 0;font-size:14px;overflow:hidden}
+#v3 .av b{font-size:18px;line-height:1.2}#v3 .av p{margin:2px 0;font-size:13px;overflow:hidden;flex:none}
+#v3 .av .vide{aspect-ratio:1;flex:none;background:#8883;margin-bottom:8px}
+#v3 .av b,#v3 .av .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none}
+#v3 .av .desc{-webkit-line-clamp:3}
 #v3 .dos{transform:rotateY(180deg) translateZ(1px);background:repeating-conic-gradient(from 0deg,#0d6e6a 0 15deg,#12383c 0 30deg);display:flex;align-items:center;justify-content:center;font-size:80px;color:#ffd866}
 #v3 .av::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent calc(var(--x) - 18%),#fff6 var(--x),transparent calc(var(--x) + 18%))}
 #v3 .holo::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent calc(var(--x) - 32%),#ff5fa2 calc(var(--x) - 20%),#ffe45c calc(var(--x) - 10%),#5cffb0 var(--x),#55cfff calc(var(--x) + 10%),#c58bff calc(var(--x) + 20%),transparent calc(var(--x) + 32%));opacity:var(--o)}
