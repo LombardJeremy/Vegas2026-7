@@ -7,7 +7,7 @@ css.textContent=`.card{cursor:pointer}
 #v3 .obj{position:relative;width:min(80vw,46vh,340px);aspect-ratio:5/7;transform-style:preserve-3d;cursor:grab;user-select:none;-webkit-user-select:none}
 #v3 .face{position:absolute;inset:0;box-sizing:border-box;border:10px solid var(--r);border-radius:18px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fdfcf7;box-shadow:0 0 40px var(--r)}
 #v3 .av{display:flex;flex-direction:column;padding:10px;transform:translateZ(1px)}
-#v3 .av img{width:100%;height:58%;object-fit:cover;border-radius:8px;pointer-events:none;margin-bottom:8px;flex:none}
+#v3 .av img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;pointer-events:none;margin-bottom:8px;flex:none}
 #v3 .av b{font-size:21px}#v3 .av p{margin:3px 0;font-size:14px;overflow:hidden}
 #v3 .dos{transform:rotateY(180deg) translateZ(1px);background:repeating-conic-gradient(from 0deg,#0d6e6a 0 15deg,#12383c 0 30deg);display:flex;align-items:center;justify-content:center;font-size:80px;color:#ffd866}
 #v3 .av::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent calc(var(--x) - 18%),#fff6 var(--x),transparent calc(var(--x) + 18%))}

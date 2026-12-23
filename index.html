@@ -84,6 +84,32 @@ const voir=new IntersectionObserver(async vus=>{
   garder(c.id,{v:c.v,img:c.img});manque.filter(x=>x.dataset.id==c.id).forEach(x=>x.src=c.img);
  }
 },{rootMargin:'500px'});
+// Cadrage de la photo : glisser pour placer, curseur pour zoomer
+let cadre=null;
+function cadrer(s,src){
+ cadre=null;
+ const f=s.querySelector('#f'),r=s.querySelector('#r'),zone=document.createElement('div');
+ zone.hidden=true;
+ zone.innerHTML=`<p>Glisse la photo pour la placer</p><canvas width="400" height="400" style="display:block;width:100%;max-width:280px;margin:auto;box-sizing:border-box;border:5px solid;border-radius:14px;touch-action:none;cursor:grab"></canvas><label>Zoom<input type="range" step="any"></label><button type="button">Centrer</button>`;
+ f.after(zone);
+ const cv=zone.querySelector('canvas'),ctx=cv.getContext('2d'),z=zone.querySelector('input');
+ const teinte=()=>cv.style.borderColor=R[r.value-1][1];r.addEventListener('change',teinte);
+ const dessin=()=>{const c=cadre,w=c.im.width*c.k,h=c.im.height*c.k,mx=Math.abs(w-400)/2,my=Math.abs(h-400)/2;
+  c.x=Math.max(-mx,Math.min(mx,c.x));c.y=Math.max(-my,Math.min(my,c.y));
+  ctx.fillStyle='#fdfcf7';ctx.fillRect(0,0,400,400);ctx.drawImage(c.im,(400-w)/2+c.x,(400-h)/2+c.y,w,h)};
+ const charger=(url,neuf)=>{const im=new Image();im.onload=()=>{
+  const plein=400/Math.min(im.width,im.height);
+  cadre={im,cv,k:plein,x:0,y:0,change:neuf};z.min=400/Math.max(im.width,im.height);z.max=plein*4;z.value=plein;
+  zone.hidden=false;teinte();dessin()};im.onerror=()=>toast('Image illisible');im.src=url};
+ f.onchange=()=>{if(f.files[0])charger(URL.createObjectURL(f.files[0]),true)};
+ z.oninput=()=>{cadre.k=+z.value;cadre.change=true;dessin()};
+ zone.querySelector('button').onclick=()=>{cadre.x=cadre.y=0;cadre.change=true;dessin()};
+ let p=null;
+ cv.onpointerdown=e=>{p=e;cv.setPointerCapture(e.pointerId)};
+ cv.onpointermove=e=>{if(!p)return;const q=400/cv.clientWidth;cadre.x+=(e.clientX-p.clientX)*q;cadre.y+=(e.clientY-p.clientY)*q;p=e;cadre.change=true;dessin()};
+ cv.onpointerup=cv.onpointercancel=()=>p=null;
+ if(src)charger(src,false);
+}
 const pages={
 async Boosters(s){
  const {price}=await ok(db.from('config').select().single());
@@ -114,7 +140,8 @@ async Cartes(s){
  const c=await ok(db.from('cards').select().order('id'));
  liste=c;const e=c.find(x=>x.id==edit);
  s.innerHTML=(e?`<p>Modification de <b>${esc(e.name)}</b> (sans nouvelle image, l’actuelle est gardée)</p>`:'')+`<input id="n" placeholder="Nom de la carte"><select id="r">${R.map((r,i)=>`<option value="${i+1}">${r[0]}</option>`).join('')}</select><textarea id="d" placeholder="Description"></textarea><input id="f" type="file" accept="image/*"><button onclick="creer()">${e?'Enregistrer':'Créer la carte'}</button>${e?'<button onclick="edit=null;show()">Annuler</button>':''}<div class="grid">${c.map(x=>carte(x,`<button onclick="modifier(${x.id})">Modifier</button><button onclick="suppr(${x.id})">Supprimer</button>`)).join('')}</div>`;
- if(e){$id(s,'n').value=e.name;$id(s,'r').value=e.rarity;$id(s,'d').value=e.descr||''}
+ cadrer(s,e?.img);
+ if(e){$id(s,'n').value=e.name;$id(s,'r').value=e.rarity;$id(s,'d').value=e.descr||'';$id(s,'r').dispatchEvent(new Event('change'))}
 },
 async Joueurs(s){
  const j=await ok(db.from('profiles').select().eq('admin',false).order('pseudo'));
@@ -145,9 +172,7 @@ async function jetons(p){
 async function envoyer(){const body=$('txt').value.trim();if(!body)return;await ok(db.from('msgs').insert({player:qui,body}));show()}
 async function creer(){
  const name=$('n').value.trim();if(!name)return toast('Donne un nom à la carte');
- let img=null;const f=$('f').files[0];
- if(f){const b=await createImageBitmap(f),k=Math.min(1,400/b.width),cv=document.createElement('canvas');
-  cv.width=b.width*k;cv.height=b.height*k;cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);img=cv.toDataURL('image/jpeg',.75)}
+ const img=cadre?.change?cadre.cv.toDataURL('image/jpeg',.8):null;
  const data={name,rarity:+$('r').value,descr:$('d').value};if(img)data.img=img;
  await ok(edit?db.from('cards').update(data).eq('id',edit).select().single():db.from('cards').insert(data));
  toast(edit?'Carte modifiée':'Carte créée');edit=null;show();
@@ -162,5 +187,5 @@ async function taux(){
 }
 async function prix(){await ok(db.from('config').update({price:Math.max(0,parseInt($('prix').value)||0)}).eq('id',1));show()}
 show();
-</script><script src="vue3d.js?v=3"></script>
+</script><script src="vue3d.js?v=4"></script>
 </body></html>
