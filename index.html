@@ -51,7 +51,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeo
 const $id=(s,i)=>s.querySelector('#'+i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ok=async q=>{const {data,error}=await q;if(error){toast(error.message);throw error}return data};
-const carte=(c,extra='')=>`<div class="card" style="--r:${R[c.rarity-1][1]}">${c.img?`<img loading="lazy" decoding="async" src="${esc(c.img)}" alt="">`:'<div class="vide"></div>'}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p class="desc">${esc(c.descr)}</p>${extra}</div>`;
+const carte=(c,extra='')=>`<div class="card" data-r="${c.rarity}" style="--r:${R[c.rarity-1][1]}">${c.img?`<img loading="lazy" decoding="async" src="${esc(c.img)}" alt="">`:'<div class="vide"></div>'}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p class="desc">${esc(c.descr)}</p>${extra}</div>`;
 
 function login(){
  app.innerHTML=`<h1>Mes cartes</h1><input id="mail" type="email" placeholder="E-mail"><input id="mdp" type="password" placeholder="Mot de passe (6 caractères min.)"><input id="pseudo" placeholder="Pseudo (pour créer un compte)" maxlength="20"><button onclick="auth(false)">Se connecter</button><button onclick="auth(true)">Créer un compte</button>`;
@@ -115,6 +115,16 @@ function cadrer(s,src){
  cv.onpointerup=cv.onpointercancel=()=>p=null;
  if(src)charger(src,false);
 }
+// Tri et filtre par rareté, sans nouvelle requête
+const choix={};
+function trieur(s){
+ const g=s.querySelector('.grid'),sel=document.createElement('select'),cartes=[...g.querySelectorAll('.card')];
+ sel.setAttribute('aria-label','Trier par rareté');
+ sel.innerHTML='<option value="desc">Plus rares d’abord</option><option value="asc">Moins rares d’abord</option>'+R.map((r,i)=>`<option value="${i+1}">${r[0]} seulement</option>`).join('');
+ const cle=tab, appliquer=()=>{const v=choix[cle]=sel.value;
+  [...cartes].sort((a,b)=>(a.dataset.r-b.dataset.r)*(v=='asc'?1:-1)).forEach(c=>{c.style.display=+v&&c.dataset.r!=v?'none':'';g.append(c)})};
+ sel.value=choix[cle]||'desc';sel.onchange=appliquer;g.before(sel);if(cartes.length)appliquer();
+}
 const pages={
 async Boosters(s){
  const {price}=await ok(db.from('config').select().single());
@@ -123,6 +133,7 @@ async Boosters(s){
 async Galerie(s){
  const g=await ok(db.rpc('galerie'));
  s.innerHTML=`<p>${g.reduce((a,c)=>a+c.n,0)} cartes</p><div class="grid">${g.map(c=>carte({...c,img:c.has_img?VIDE:null},`<p>×${c.n}</p>`+(c.libre?`<button onclick="vendre(this,${c.libre})">Vendre</button>`:'<p>En vente</p>')).replace('<img ',`<img data-id="${c.id}" data-v="${c.v}" `)).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
+ trieur(s);
  voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
 },
 async Messages(s){
@@ -145,7 +156,7 @@ async Cartes(s){
  const c=await ok(db.from('cards').select().order('id'));
  liste=c;const e=c.find(x=>x.id==edit);
  s.innerHTML=(e?`<p>Modification de <b>${esc(e.name)}</b> (sans nouvelle image, l’actuelle est gardée)</p>`:'')+`<input id="n" placeholder="Nom de la carte"><select id="r">${R.map((r,i)=>`<option value="${i+1}">${r[0]}</option>`).join('')}</select><textarea id="d" placeholder="Description"></textarea><input id="f" type="file" accept="image/*"><button onclick="creer()">${e?'Enregistrer':'Créer la carte'}</button>${e?'<button onclick="edit=null;show()">Annuler</button>':''}<div class="grid">${c.map(x=>carte(x,`<button onclick="modifier(${x.id})">Modifier</button><button onclick="suppr(${x.id})">Supprimer</button>`)).join('')}</div>`;
- cadrer(s,e?.img);
+ cadrer(s,e?.img);trieur(s);
  if(e){$id(s,'n').value=e.name;$id(s,'r').value=e.rarity;$id(s,'d').value=e.descr||'';$id(s,'r').dispatchEvent(new Event('change'))}
 },
 async Joueurs(s){
