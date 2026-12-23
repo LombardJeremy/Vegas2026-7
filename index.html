@@ -32,13 +32,13 @@ nav button{margin:0;padding:6px 2px;font-size:13px}
 .card{min-width:0}.card button,.card input,section>button,section>input+button{width:100%;margin:4px 0}
 .row button{flex:1}.row input{margin:6px 0}
 #toast{bottom:calc(130px + env(safe-area-inset-bottom))}
+.card img{display:block;background:#8883}
 </style></head><body><div id="toast" role="status"></div><main id="app">Chargement…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
 const db=supabase.createClient(URL_SB,CLE), app=document.getElementById('app');
 const R=[['Commune','#8aa19e'],['Peu commune','#3a9d5d'],['Rare','#2f7fd1'],['Épique','#9b4fd0'],['Légendaire','#e0a100']];
-const cache={};
 let edit=null, liste=[], me, tab='Boosters', qui='';
 const $=id=>document.getElementById(id);
 let tm,tour=0;
@@ -70,19 +70,29 @@ async function show(t=tab){
  if(moi!=tour)return;
  app.innerHTML=haut;app.append(s);
 }
+// Images gardées sur l'appareil et chargées seulement à l'approche de l'écran
+const VIDE='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const base=new Promise(r=>{try{const q=indexedDB.open('cartes',1);q.onupgradeneeded=()=>q.result.createObjectStore('img');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+async function lire(k){const d=await base;if(d)return new Promise(r=>{const q=d.transaction('img').objectStore('img').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}
+async function garder(k,x){const d=await base;try{d?.transaction('img','readwrite').objectStore('img').put(x,k)}catch{}}
+const voir=new IntersectionObserver(async vus=>{
+ const imgs=vus.filter(e=>e.isIntersecting).map(e=>e.target);imgs.forEach(x=>voir.unobserve(x));
+ const manque=[];
+ await Promise.all(imgs.map(async x=>{const c=await lire(+x.dataset.id);if(c&&c.v==x.dataset.v)x.src=c.img;else manque.push(x)}));
+ if(!manque.length)return;
+ for(const c of await ok(db.from('cards').select('id,v,img').in('id',manque.map(x=>+x.dataset.id)))){
+  garder(c.id,{v:c.v,img:c.img});manque.filter(x=>x.dataset.id==c.id).forEach(x=>x.src=c.img);
+ }
+},{rootMargin:'500px'});
 const pages={
 async Boosters(s){
  const {price}=await ok(db.from('config').select().single());
  s.innerHTML=`<p>Boosters à ouvrir : <b>${me.boosters}</b></p>${me.boosters?'<button onclick="ouvrir(this)">Ouvrir un booster</button>':'<p>Attends que l’admin t’en donne.</p>'}${price?`<button onclick="rpc('buy_booster')">Acheter un booster (${price} jetons)</button>`:''}<div class="grid" id="tirage"></div>`;
 },
 async Galerie(s){
- const inv=[];
- for(let d=0;;d+=1000){const p=await ok(db.from('inv').select('id,card').eq('owner',me.id).order('id').range(d,d+999));inv.push(...p);if(p.length<1000)break}
- const manque=[...new Set(inv.map(v=>v.card))].filter(i=>!cache[i]);
- if(manque.length)(await ok(db.from('cards').select().in('id',manque))).forEach(c=>cache[c.id]=c);
- const off=(await ok(db.from('msgs').select('inv').eq('status','offre'))).map(o=>o.inv);
- const g={};inv.forEach(v=>(g[v.card]??={c:cache[v.card],ids:[]}).ids.push(v.id));
- s.innerHTML=`<p>${inv.length} cartes</p><div class="grid">${Object.values(g).sort((a,b)=>b.c.rarity-a.c.rarity).map(({c,ids})=>{const libre=ids.find(i=>!off.includes(i));return carte(c,`<p>×${ids.length}</p>`+(libre?`<button onclick="vendre(this,${libre})">Vendre</button>`:'<p>En vente</p>'))}).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
+ const g=await ok(db.rpc('galerie'));
+ s.innerHTML=`<p>${g.reduce((a,c)=>a+c.n,0)} cartes</p><div class="grid">${g.map(c=>carte({...c,img:c.has_img?VIDE:null},`<p>×${c.n}</p>`+(c.libre?`<button onclick="vendre(this,${c.libre})">Vendre</button>`:'<p>En vente</p>')).replace('<img ',`<img data-id="${c.id}" data-v="${c.v}" `)).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
+ voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
 },
 async Messages(s){
  let choix='';
@@ -140,7 +150,7 @@ async function creer(){
   cv.width=b.width*k;cv.height=b.height*k;cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);img=cv.toDataURL('image/jpeg',.75)}
  const data={name,rarity:+$('r').value,descr:$('d').value};if(img)data.img=img;
  await ok(edit?db.from('cards').update(data).eq('id',edit).select().single():db.from('cards').insert(data));
- delete cache[edit];toast(edit?'Carte modifiée':'Carte créée');edit=null;show();
+ toast(edit?'Carte modifiée':'Carte créée');edit=null;show();
 }
 async function modifier(id){edit=id;await show();scrollTo({top:0,behavior:'smooth'})}
 async function suppr(id){if(confirm('Supprimer cette carte chez tout le monde ?')){await ok(db.from('cards').delete().eq('id',id));show()}}
