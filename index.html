@@ -34,11 +34,11 @@ nav button{margin:0;padding:6px 2px;font-size:13px}
 #toast{bottom:calc(130px + env(safe-area-inset-bottom))}
 </style></head><body><div id="toast" role="status"></div><main id="app">Chargement…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
-// ▼▼ À REMPLIR avec les valeurs de ton projet Supabase ▼▼
-const URL_SB='https://pwbgzvvwcwkwietlzcdr.supabase.co', CLE='sb_publishable_11J8wDF6wwqSwSO8PsOWrw_XH37gcYo';
 const db=supabase.createClient(URL_SB,CLE), app=document.getElementById('app');
 const R=[['Commune','#8aa19e'],['Rare','#2f7fd1'],['Épique','#9b4fd0'],['Légendaire','#e0a100']];
+const cache={};
 let edit=null, liste=[], me, tab='Boosters', qui='';
 const $=id=>document.getElementById(id);
 let tm,tour=0;
@@ -46,7 +46,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeo
 const $id=(s,i)=>s.querySelector('#'+i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ok=async q=>{const {data,error}=await q;if(error){toast(error.message);throw error}return data};
-const carte=(c,extra='')=>`<div class="card" style="--r:${R[c.rarity-1][1]}">${c.img?`<img src="${esc(c.img)}" alt="">`:''}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p>${esc(c.descr)}</p>${extra}</div>`;
+const carte=(c,extra='')=>`<div class="card" style="--r:${R[c.rarity-1][1]}">${c.img?`<img loading="lazy" decoding="async" src="${esc(c.img)}" alt="">`:''}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p>${esc(c.descr)}</p>${extra}</div>`;
 
 function login(){
  app.innerHTML=`<h1>Mes cartes</h1><input id="mail" type="email" placeholder="E-mail"><input id="mdp" type="password" placeholder="Mot de passe (6 caractères min.)"><input id="pseudo" placeholder="Pseudo (pour créer un compte)" maxlength="20"><button onclick="auth(false)">Se connecter</button><button onclick="auth(true)">Créer un compte</button>`;
@@ -76,9 +76,12 @@ async Boosters(s){
  s.innerHTML=`<p>Boosters à ouvrir : <b>${me.boosters}</b></p>${me.boosters?'<button onclick="ouvrir(this)">Ouvrir un booster</button>':'<p>Attends que l’admin t’en donne.</p>'}${price?`<button onclick="rpc('buy_booster')">Acheter un booster (${price} jetons)</button>`:''}<div class="grid" id="tirage"></div>`;
 },
 async Galerie(s){
- const inv=await ok(db.from('inv').select('id,cards(*)').eq('owner',me.id));
+ const inv=[];
+ for(let d=0;;d+=1000){const p=await ok(db.from('inv').select('id,card').eq('owner',me.id).order('id').range(d,d+999));inv.push(...p);if(p.length<1000)break}
+ const manque=[...new Set(inv.map(v=>v.card))].filter(i=>!cache[i]);
+ if(manque.length)(await ok(db.from('cards').select().in('id',manque))).forEach(c=>cache[c.id]=c);
  const off=(await ok(db.from('msgs').select('inv').eq('status','offre'))).map(o=>o.inv);
- const g={};inv.forEach(v=>(g[v.cards.id]??={c:v.cards,ids:[]}).ids.push(v.id));
+ const g={};inv.forEach(v=>(g[v.card]??={c:cache[v.card],ids:[]}).ids.push(v.id));
  s.innerHTML=`<p>${inv.length} cartes</p><div class="grid">${Object.values(g).sort((a,b)=>b.c.rarity-a.c.rarity).map(({c,ids})=>{const libre=ids.find(i=>!off.includes(i));return carte(c,`<p>×${ids.length}</p>`+(libre?`<button onclick="vendre(this,${libre})">Vendre</button>`:'<p>En vente</p>'))}).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
 },
 async Messages(s){
@@ -108,8 +111,8 @@ async Joueurs(s){
  s.innerHTML=j.map(x=>`<div class="row"><b>${esc(x.pseudo)}</b> : ${x.boosters} boosters, ${x.jetons} jetons<br><button onclick="rpc('give',{p:'${x.id}',n:1})">+1 booster</button><button onclick="rpc('give',{p:'${x.id}',n:-1})">−1</button><input id="j${x.id}" type="number" placeholder="Jetons (négatif pour retirer)"><button onclick="jetons('${x.id}')">Donner les jetons</button></div>`).join('')||'<p>Aucun joueur inscrit.</p>';
 },
 async Réglages(s){
- const {price,n}=await ok(db.from('config').select().single());
- s.innerHTML=`<p>Prix d’un booster en jetons (0 = boutique fermée)</p><input id="prix" type="number" inputmode="numeric" min="0" value="${price}"><button onclick="prix()">Enregistrer le prix</button><p>Cartes par booster (1 à 20)</p><input id="nb" type="number" inputmode="numeric" min="1" max="20" value="${n}"><button onclick="nombre()">Enregistrer le nombre</button><p><button onclick="rpc('give',{p:me.id,n:1})">Me donner 1 booster</button></p>`;
+ const {price,n,poids}=await ok(db.from('config').select().single());
+ s.innerHTML=`<p>Prix d’un booster en jetons (0 = boutique fermée)</p><input id="prix" type="number" inputmode="numeric" min="0" value="${price}"><button onclick="prix()">Enregistrer le prix</button><p>Cartes par booster (1 à 20)</p><input id="nb" type="number" inputmode="numeric" min="1" max="20" value="${n}"><button onclick="nombre()">Enregistrer le nombre</button><p><button onclick="rpc('give',{p:me.id,n:1})">Me donner 1 booster</button></p><p><b>Pull rates en % (total 100)</b></p>${R.map((r,i)=>`<label>${r[0]}<input id="w${i}" type="number" inputmode="numeric" min="0" max="100" value="${poids[i]}"></label>`).join('')}<button onclick="taux()">Enregistrer les pull rates</button>`;
 }};
 async function rpc(f,a){await ok(db.rpc(f,a));show()}
 async function ouvrir(b){
@@ -137,11 +140,16 @@ async function creer(){
   cv.width=b.width*k;cv.height=b.height*k;cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);img=cv.toDataURL('image/jpeg',.75)}
  const data={name,rarity:+$('r').value,descr:$('d').value};if(img)data.img=img;
  await ok(edit?db.from('cards').update(data).eq('id',edit).select().single():db.from('cards').insert(data));
- toast(edit?'Carte modifiée':'Carte créée');edit=null;show();
+ delete cache[edit];toast(edit?'Carte modifiée':'Carte créée');edit=null;show();
 }
 async function modifier(id){edit=id;await show();scrollTo({top:0,behavior:'smooth'})}
 async function suppr(id){if(confirm('Supprimer cette carte chez tout le monde ?')){await ok(db.from('cards').delete().eq('id',id));show()}}
 async function nombre(){const n=parseInt($('nb').value);if(!(n>=1&&n<=20))return toast('Entre 1 et 20');await ok(db.from('config').update({n}).eq('id',1));toast('Enregistré');show()}
+async function taux(){
+ const poids=R.map((r,i)=>Number($('w'+i).value));
+ if(poids.some(v=>!Number.isInteger(v)||v<0)||poids.reduce((a,b)=>a+b)!=100)return toast('Entiers positifs, total 100');
+ await ok(db.from('config').update({poids}).eq('id',1));toast('Pull rates enregistrés');show();
+}
 async function prix(){await ok(db.from('config').update({price:Math.max(0,parseInt($('prix').value)||0)}).eq('id',1));show()}
 show();
 </script></body></html>
