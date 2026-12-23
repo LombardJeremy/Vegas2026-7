@@ -11,7 +11,7 @@ css.textContent=`.card{cursor:pointer}
 #v3 .av b{font-size:21px}#v3 .av p{margin:3px 0;font-size:14px;overflow:hidden}
 #v3 .dos{transform:rotateY(180deg) translateZ(1px);background:repeating-conic-gradient(from 0deg,#0d6e6a 0 15deg,#12383c 0 30deg);display:flex;align-items:center;justify-content:center;font-size:80px;color:#ffd866}
 #v3 .av::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#fff9 48%,transparent 66%);background-size:250% 100%;background-position:var(--x) 0;mix-blend-mode:soft-light}
-#v3 .holo::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,#f06,#fc0,#3f9,#0cf,#c4f,#f06);background-size:300% 300%;background-position:var(--x) var(--x);mix-blend-mode:color-dodge;opacity:var(--o)}
+#v3 .holo::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#ff5fa2 37%,#ffe45c 44%,#5cffb0 50%,#55cfff 56%,#c58bff 63%,transparent 75%);background-size:250% 100%;background-position:var(--x) 0;opacity:var(--o)}
 #v3 button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:#fff2;color:#fff;width:44px;height:44px;border-radius:50%}
 #v3 small{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));color:#cfe}
 @keyframes v3f{from{opacity:0}}@keyframes v3z{from{transform:scale(.3) rotate(-8deg)}}`;
