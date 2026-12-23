@@ -16,7 +16,13 @@ nav button{background:var(--box);color:var(--ink)}nav .on{background:var(--go);c
 .card{background:var(--box);border:5px solid var(--r);border-radius:14px;padding:8px;overflow-wrap:anywhere}
 .card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}.card p{font-size:13px;margin:4px 0}
 .row{background:var(--box);padding:10px;border-radius:8px;margin:8px 0}
-</style></head><body><main id="app">Chargement…</main>
+button,.card{transition:transform .15s,filter .15s}button:hover{filter:brightness(1.1)}button:active{transform:scale(.95)}
+nav{position:sticky;top:env(safe-area-inset-top);background:var(--bg);padding:6px 0;z-index:2;white-space:nowrap;overflow-x:auto}
+section{animation:in .25s ease}.tir .card{animation:flip .5s ease backwards}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}@keyframes flip{from{opacity:0;transform:rotateY(90deg) scale(.8)}}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px;border-radius:10px;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s;z-index:3}#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div id="toast" role="status"></div><main id="app">Chargement…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ▼▼ À REMPLIR avec les valeurs de ton projet Supabase ▼▼
@@ -25,8 +31,10 @@ const db=supabase.createClient(URL_SB,CLE), app=document.getElementById('app');
 const R=[['Commune','#8aa19e'],['Rare','#2f7fd1'],['Épique','#9b4fd0'],['Légendaire','#e0a100']];
 let me, tab='Boosters', qui='';
 const $=id=>document.getElementById(id);
+let tm,tour=0;
+function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeout(tm);tm=setTimeout(()=>t.className='',3500)}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const ok=async q=>{const {data,error}=await q;if(error){alert(error.message);throw error}return data};
+const ok=async q=>{const {data,error}=await q;if(error){toast(error.message);throw error}return data};
 const carte=(c,extra='')=>`<div class="card" style="--r:${R[c.rarity-1][1]}">${c.img?`<img src="${esc(c.img)}" alt="">`:''}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p>${esc(c.descr)}</p>${extra}</div>`;
 
 function login(){
@@ -34,19 +42,22 @@ function login(){
 }
 async function auth(nouveau){
  const c={email:$('mail').value,password:$('mdp').value};
- if(nouveau){if(!$('pseudo').value.trim())return alert('Choisis un pseudo');
+ if(nouveau){if(!$('pseudo').value.trim())return toast('Choisis un pseudo');
   await ok(db.auth.signUp({...c,options:{data:{pseudo:$('pseudo').value.trim()}}}))}
  else await ok(db.auth.signInWithPassword(c));
  show();
 }
 async function show(t=tab){
- tab=t;
+ tab=t;const moi=++tour;
  const {data:{session}}=await db.auth.getSession();
  if(!session)return login();
  me=await ok(db.from('profiles').select().eq('id',session.user.id).single());
- const tabs=me.admin?['Boosters','Galerie','Messages','Cartes','Joueurs']:['Boosters','Galerie','Messages'];
- app.innerHTML=`<h1>${esc(me.pseudo)}, ${me.jetons} jetons</h1><nav>${tabs.map(x=>`<button class="${x==tab?'on':''}" onclick="show('${x}')">${x}</button>`).join('')}<button onclick="db.auth.signOut().then(login)">Quitter</button></nav><section id="s"></section>`;
- await pages[tab]($('s'));
+ const tabs=me.admin?['Boosters','Galerie','Ventes','Messages','Cartes','Joueurs']:['Boosters','Galerie','Ventes','Messages'];
+ const haut=`<h1>${esc(me.pseudo)}, ${me.jetons} jetons</h1><nav>${tabs.map(x=>`<button class="${x==tab?'on':''}" onclick="show('${x}')">${x}</button>`).join('')}<button onclick="db.auth.signOut().then(login)">Quitter</button></nav>`;
+ const s=document.createElement('section');s.id='s';
+ await pages[t](s);
+ if(moi!=tour)return;
+ app.innerHTML=haut;app.append(s);
 }
 const pages={
 async Boosters(s){
@@ -57,7 +68,7 @@ async Galerie(s){
  const inv=await ok(db.from('inv').select('id,cards(*)').eq('owner',me.id));
  const off=(await ok(db.from('msgs').select('inv').eq('status','offre'))).map(o=>o.inv);
  const g={};inv.forEach(v=>(g[v.cards.id]??={c:v.cards,ids:[]}).ids.push(v.id));
- s.innerHTML=`<p>${inv.length} cartes</p><div class="grid">${Object.values(g).sort((a,b)=>b.c.rarity-a.c.rarity).map(({c,ids})=>{const libre=ids.find(i=>!off.includes(i));return carte(c,`<p>×${ids.length}</p>`+(libre?`<button onclick="vendre(${libre})">Vendre</button>`:'<p>En vente</p>'))}).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
+ s.innerHTML=`<p>${inv.length} cartes</p><div class="grid">${Object.values(g).sort((a,b)=>b.c.rarity-a.c.rarity).map(({c,ids})=>{const libre=ids.find(i=>!off.includes(i));return carte(c,`<p>×${ids.length}</p>`+(libre?`<button onclick="vendre(this,${libre})">Vendre</button>`:'<p>En vente</p>'))}).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
 },
 async Messages(s){
  let choix='';
@@ -68,7 +79,12 @@ async Messages(s){
   choix=`<select onchange="qui=this.value;show()">${j.map(x=>`<option value="${x.id}" ${x.id==qui?'selected':''}>${esc(x.pseudo)}</option>`).join('')}</select>`;
  }else qui=me.id;
  const m=await ok(db.from('msgs').select().eq('player',qui).order('id'));
- s.innerHTML=choix+(m.map(x=>`<div class="row"><b>${x.sender==me.id?'Moi':x.sender==x.player?'Joueur':'Admin'}</b> : ${esc(x.body)} ${x.status?`(${x.status})`:''}${me.admin&&x.status=='offre'?`<br><button onclick="rpc('answer',{m:${x.id},ok:true})">Acheter</button><button onclick="rpc('answer',{m:${x.id},ok:false})">Refuser</button>`:''}</div>`).join('')||'<p>Aucun message.</p>')+'<textarea id="txt" placeholder="Ton message"></textarea><button onclick="envoyer()">Envoyer</button><button onclick="show()">Actualiser</button>';
+ s.innerHTML=choix+(m.map(x=>`<div class="row"><b>${x.sender==me.id?'Moi':x.sender==x.player?'Joueur':'Admin'}</b> : ${esc(x.body)} ${x.status?`(${x.status})`:''}</div>`).join('')||'<p>Aucun message.</p>')+'<textarea id="txt" placeholder="Ton message"></textarea><button onclick="envoyer()">Envoyer</button><button onclick="show()">Actualiser</button>';
+},
+async Ventes(s){
+ const m=await ok(db.from('msgs').select().not('status','is',null).order('id',{ascending:false}));
+ const noms=Object.fromEntries((await ok(db.from('profiles').select('id,pseudo'))).map(x=>[x.id,x.pseudo]));
+ s.innerHTML=m.map(x=>`<div class="row"><b>${esc(noms[x.player])}</b> : ${esc(x.body)} (${x.status})${me.admin&&x.status=='offre'?`<br><button onclick="rpc('answer',{m:${x.id},ok:true})">Acheter</button><button onclick="rpc('answer',{m:${x.id},ok:false})">Refuser</button>`:''}</div>`).join('')||'<p>Aucune vente. Propose une carte depuis la Galerie.</p>';
 },
 async Cartes(s){
  const c=await ok(db.from('cards').select().order('id'));
@@ -76,26 +92,37 @@ async Cartes(s){
 },
 async Joueurs(s){
  const j=await ok(db.from('profiles').select().order('pseudo'));
- const {price}=await ok(db.from('config').select().single());
- s.innerHTML=j.map(x=>`<div class="row"><b>${esc(x.pseudo)}</b> : ${x.boosters} boosters, ${x.jetons} jetons<br><button onclick="rpc('give',{p:'${x.id}',n:1})">+1 booster</button><button onclick="rpc('give',{p:'${x.id}',n:-1})">−1</button></div>`).join('')+`<p>Prix d’un booster en jetons (0 = boutique fermée)</p><input id="prix" type="number" min="0" value="${price}"><button onclick="prix()">Enregistrer le prix</button>`;
+ const {price,n}=await ok(db.from('config').select().single());
+ s.innerHTML=j.map(x=>`<div class="row"><b>${esc(x.pseudo)}</b> : ${x.boosters} boosters, ${x.jetons} jetons<br><button onclick="rpc('give',{p:'${x.id}',n:1})">+1 booster</button><button onclick="rpc('give',{p:'${x.id}',n:-1})">−1</button><input id="j${x.id}" type="number" placeholder="Jetons (négatif pour retirer)"><button onclick="jetons('${x.id}')">Donner les jetons</button></div>`).join('')+`<p>Prix d’un booster en jetons (0 = boutique fermée)</p><input id="prix" type="number" min="0" value="${price}"><button onclick="prix()">Enregistrer le prix</button><p>Cartes par booster (1 à 20)</p><input id="nb" type="number" min="1" max="20" value="${n}"><button onclick="nombre()">Enregistrer le nombre</button>`;
 }};
 async function rpc(f,a){await ok(db.rpc(f,a));show()}
 async function ouvrir(b){
  b.disabled=true;
  const c=await ok(db.rpc('open_booster'));
  me.boosters--;
- $('s').innerHTML=`<button onclick="show()">Continuer</button><div class="grid">${c.map(x=>carte(x)).join('')}</div>`;
+ $('s').innerHTML=`<button onclick="show()">Continuer</button><div class="grid tir">${c.map((x,k)=>carte(x).replace('style="',`style="animation-delay:${k*.15}s;`)).join('')}</div>`;
 }
-function vendre(i){const p=prompt('Ton prix en jetons ?');if(p!==null&&/^\d+$/.test(p))rpc('offer',{i,p:+p})}
+function vendre(b,i){
+ b.outerHTML=`<input id="p${i}" type="number" inputmode="numeric" min="0" placeholder="Prix en jetons"><button onclick="proposer(${i})">Proposer</button>`;
+}
+async function proposer(i){
+ const v=$('p'+i).value;if(!/^\d+$/.test(v))return toast('Entre un prix entier');
+ await ok(db.rpc('offer',{i,p:+v}));toast('Offre envoyée à l’admin');show();
+}
+async function jetons(p){
+ const q=parseInt($('j'+p).value);if(!q)return toast('Entre un nombre de jetons');
+ await ok(db.rpc('give_jetons',{p,q}));toast('Jetons mis à jour');show();
+}
 async function envoyer(){const body=$('txt').value.trim();if(!body)return;await ok(db.from('msgs').insert({player:qui,body}));show()}
 async function creer(){
- const name=$('n').value.trim();if(!name)return alert('Donne un nom à la carte');
+ const name=$('n').value.trim();if(!name)return toast('Donne un nom à la carte');
  let img=null;const f=$('f').files[0];
  if(f){const b=await createImageBitmap(f),k=Math.min(1,400/b.width),cv=document.createElement('canvas');
   cv.width=b.width*k;cv.height=b.height*k;cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);img=cv.toDataURL('image/jpeg',.75)}
  await ok(db.from('cards').insert({name,img,rarity:+$('r').value,descr:$('d').value}));show();
 }
 async function suppr(id){if(confirm('Supprimer cette carte chez tout le monde ?')){await ok(db.from('cards').delete().eq('id',id));show()}}
+async function nombre(){const n=parseInt($('nb').value);if(!(n>=1&&n<=20))return toast('Entre 1 et 20');await ok(db.from('config').update({n}).eq('id',1));toast('Enregistré');show()}
 async function prix(){await ok(db.from('config').update({price:Math.max(0,parseInt($('prix').value)||0)}).eq('id',1));show()}
 show();
 </script></body></html>
