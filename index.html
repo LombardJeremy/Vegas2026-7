@@ -37,7 +37,7 @@ nav button{margin:0;padding:6px 2px;font-size:13px}
 <script src="config.js"></script>
 <script>
 const db=supabase.createClient(URL_SB,CLE), app=document.getElementById('app');
-const R=[['Commune','#8aa19e'],['Rare','#2f7fd1'],['Épique','#9b4fd0'],['Légendaire','#e0a100']];
+const R=[['Commune','#8aa19e'],['Peu commune','#3a9d5d'],['Rare','#2f7fd1'],['Épique','#9b4fd0'],['Légendaire','#e0a100']];
 const cache={};
 let edit=null, liste=[], me, tab='Boosters', qui='';
 const $=id=>document.getElementById(id);
