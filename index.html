@@ -22,6 +22,16 @@ section{animation:in .25s ease}.tir .card{animation:flip .5s ease backwards}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}@keyframes flip{from{opacity:0;transform:rotateY(90deg) scale(.8)}}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px;border-radius:10px;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s;z-index:3}#toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+button{min-height:44px;touch-action:manipulation}
+body{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+h1{font-size:22px;overflow-wrap:anywhere}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}header h1{margin:0}
+nav{position:fixed;top:auto;bottom:0;left:0;right:0;max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));white-space:normal;overflow:visible;box-shadow:0 -2px 8px #0003}
+nav button{margin:0;padding:6px 2px;font-size:13px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px}
+.card{min-width:0}.card button,.card input,section>button,section>input+button{width:100%;margin:4px 0}
+.row button{flex:1}.row input{margin:6px 0}
+#toast{bottom:calc(130px + env(safe-area-inset-bottom))}
 </style></head><body><div id="toast" role="status"></div><main id="app">Chargement…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -29,10 +39,11 @@ section{animation:in .25s ease}.tir .card{animation:flip .5s ease backwards}
 const URL_SB='https://pwbgzvvwcwkwietlzcdr.supabase.co', CLE='sb_publishable_11J8wDF6wwqSwSO8PsOWrw_XH37gcYo';
 const db=supabase.createClient(URL_SB,CLE), app=document.getElementById('app');
 const R=[['Commune','#8aa19e'],['Rare','#2f7fd1'],['Épique','#9b4fd0'],['Légendaire','#e0a100']];
-let me, tab='Boosters', qui='';
+let edit=null, liste=[], me, tab='Boosters', qui='';
 const $=id=>document.getElementById(id);
 let tm,tour=0;
 function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeout(tm);tm=setTimeout(()=>t.className='',3500)}
+const $id=(s,i)=>s.querySelector('#'+i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ok=async q=>{const {data,error}=await q;if(error){toast(error.message);throw error}return data};
 const carte=(c,extra='')=>`<div class="card" style="--r:${R[c.rarity-1][1]}">${c.img?`<img src="${esc(c.img)}" alt="">`:''}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p>${esc(c.descr)}</p>${extra}</div>`;
@@ -52,8 +63,8 @@ async function show(t=tab){
  const {data:{session}}=await db.auth.getSession();
  if(!session)return login();
  me=await ok(db.from('profiles').select().eq('id',session.user.id).single());
- const tabs=me.admin?['Boosters','Galerie','Ventes','Messages','Cartes','Joueurs']:['Boosters','Galerie','Ventes','Messages'];
- const haut=`<h1>${esc(me.pseudo)}, ${me.jetons} jetons</h1><nav>${tabs.map(x=>`<button class="${x==tab?'on':''}" onclick="show('${x}')">${x}</button>`).join('')}<button onclick="db.auth.signOut().then(login)">Quitter</button></nav>`;
+ const tabs=me.admin?['Boosters','Galerie','Ventes','Messages','Cartes','Joueurs','Réglages']:['Boosters','Galerie','Ventes','Messages'];
+ const haut=`<header><h1>${esc(me.pseudo)}, ${me.jetons} jetons</h1><button onclick="db.auth.signOut().then(login)">Quitter</button></header><nav>${tabs.map(x=>`<button class="${x==tab?'on':''}" onclick="show('${x}')">${x}</button>`).join('')}</nav>`;
  const s=document.createElement('section');s.id='s';
  await pages[t](s);
  if(moi!=tour)return;
@@ -88,12 +99,17 @@ async Ventes(s){
 },
 async Cartes(s){
  const c=await ok(db.from('cards').select().order('id'));
- s.innerHTML=`<input id="n" placeholder="Nom de la carte"><select id="r">${R.map((r,i)=>`<option value="${i+1}">${r[0]}</option>`).join('')}</select><textarea id="d" placeholder="Description"></textarea><input id="f" type="file" accept="image/*"><button onclick="creer()">Créer la carte</button><div class="grid">${c.map(x=>carte(x,`<button onclick="suppr(${x.id})">Supprimer</button>`)).join('')}</div>`;
+ liste=c;const e=c.find(x=>x.id==edit);
+ s.innerHTML=(e?`<p>Modification de <b>${esc(e.name)}</b> (sans nouvelle image, l’actuelle est gardée)</p>`:'')+`<input id="n" placeholder="Nom de la carte"><select id="r">${R.map((r,i)=>`<option value="${i+1}">${r[0]}</option>`).join('')}</select><textarea id="d" placeholder="Description"></textarea><input id="f" type="file" accept="image/*"><button onclick="creer()">${e?'Enregistrer':'Créer la carte'}</button>${e?'<button onclick="edit=null;show()">Annuler</button>':''}<div class="grid">${c.map(x=>carte(x,`<button onclick="modifier(${x.id})">Modifier</button><button onclick="suppr(${x.id})">Supprimer</button>`)).join('')}</div>`;
+ if(e){$id(s,'n').value=e.name;$id(s,'r').value=e.rarity;$id(s,'d').value=e.descr||''}
 },
 async Joueurs(s){
- const j=await ok(db.from('profiles').select().order('pseudo'));
+ const j=await ok(db.from('profiles').select().eq('admin',false).order('pseudo'));
+ s.innerHTML=j.map(x=>`<div class="row"><b>${esc(x.pseudo)}</b> : ${x.boosters} boosters, ${x.jetons} jetons<br><button onclick="rpc('give',{p:'${x.id}',n:1})">+1 booster</button><button onclick="rpc('give',{p:'${x.id}',n:-1})">−1</button><input id="j${x.id}" type="number" placeholder="Jetons (négatif pour retirer)"><button onclick="jetons('${x.id}')">Donner les jetons</button></div>`).join('')||'<p>Aucun joueur inscrit.</p>';
+},
+async Réglages(s){
  const {price,n}=await ok(db.from('config').select().single());
- s.innerHTML=j.map(x=>`<div class="row"><b>${esc(x.pseudo)}</b> : ${x.boosters} boosters, ${x.jetons} jetons<br><button onclick="rpc('give',{p:'${x.id}',n:1})">+1 booster</button><button onclick="rpc('give',{p:'${x.id}',n:-1})">−1</button><input id="j${x.id}" type="number" placeholder="Jetons (négatif pour retirer)"><button onclick="jetons('${x.id}')">Donner les jetons</button></div>`).join('')+`<p>Prix d’un booster en jetons (0 = boutique fermée)</p><input id="prix" type="number" min="0" value="${price}"><button onclick="prix()">Enregistrer le prix</button><p>Cartes par booster (1 à 20)</p><input id="nb" type="number" min="1" max="20" value="${n}"><button onclick="nombre()">Enregistrer le nombre</button>`;
+ s.innerHTML=`<p>Prix d’un booster en jetons (0 = boutique fermée)</p><input id="prix" type="number" inputmode="numeric" min="0" value="${price}"><button onclick="prix()">Enregistrer le prix</button><p>Cartes par booster (1 à 20)</p><input id="nb" type="number" inputmode="numeric" min="1" max="20" value="${n}"><button onclick="nombre()">Enregistrer le nombre</button>`;
 }};
 async function rpc(f,a){await ok(db.rpc(f,a));show()}
 async function ouvrir(b){
@@ -119,8 +135,11 @@ async function creer(){
  let img=null;const f=$('f').files[0];
  if(f){const b=await createImageBitmap(f),k=Math.min(1,400/b.width),cv=document.createElement('canvas');
   cv.width=b.width*k;cv.height=b.height*k;cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);img=cv.toDataURL('image/jpeg',.75)}
- await ok(db.from('cards').insert({name,img,rarity:+$('r').value,descr:$('d').value}));show();
+ const data={name,rarity:+$('r').value,descr:$('d').value};if(img)data.img=img;
+ await ok(edit?db.from('cards').update(data).eq('id',edit).select().single():db.from('cards').insert(data));
+ toast(edit?'Carte modifiée':'Carte créée');edit=null;show();
 }
+async function modifier(id){edit=id;await show();scrollTo({top:0,behavior:'smooth'})}
 async function suppr(id){if(confirm('Supprimer cette carte chez tout le monde ?')){await ok(db.from('cards').delete().eq('id',id));show()}}
 async function nombre(){const n=parseInt($('nb').value);if(!(n>=1&&n<=20))return toast('Entre 1 et 20');await ok(db.from('config').update({n}).eq('id',1));toast('Enregistré');show()}
 async function prix(){await ok(db.from('config').update({price:Math.max(0,parseInt($('prix').value)||0)}).eq('id',1));show()}
