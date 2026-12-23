@@ -84,7 +84,7 @@ async Messages(s){
 async Ventes(s){
  const m=await ok(db.from('msgs').select().not('status','is',null).order('id',{ascending:false}));
  const noms=Object.fromEntries((await ok(db.from('profiles').select('id,pseudo'))).map(x=>[x.id,x.pseudo]));
- s.innerHTML=m.map(x=>`<div class="row"><b>${esc(noms[x.player])}</b> : ${esc(x.body)} (${x.status})${me.admin&&x.status=='offre'?`<br><button onclick="rpc('answer',{m:${x.id},ok:true})">Acheter</button><button onclick="rpc('answer',{m:${x.id},ok:false})">Refuser</button>`:''}</div>`).join('')||'<p>Aucune vente. Propose une carte depuis la Galerie.</p>';
+ s.innerHTML=m.filter(x=>!(me.admin&&x.status=='refusée')).map(x=>`<div class="row"><b>${esc(noms[x.player])}</b> : ${esc(x.body)} (${x.status})${me.admin&&x.status=='offre'?`<br><button onclick="rpc('answer',{m:${x.id},ok:true})">Acheter</button><button onclick="rpc('answer',{m:${x.id},ok:false})">Refuser</button>`:''}</div>`).join('')||'<p>Aucune vente. Propose une carte depuis la Galerie.</p>';
 },
 async Cartes(s){
  const c=await ok(db.from('cards').select().order('id'));
