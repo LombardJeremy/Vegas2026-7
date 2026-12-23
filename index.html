@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Mes cartes</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9f0ee;--ink:#102a2c;--box:#fff;--go:#0d6e6a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e2224;--ink:#e6f2ef;--box:#17353a;--go:#2b9c93;color-scheme:dark}}
+body{margin:0 auto;max-width:640px;background:var(--bg);color:var(--ink);font:16px 'Bricolage Grotesque',system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:28px;margin:0 0 12px}
+input,select,textarea,button{font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid #7a9a97;background:var(--box);color:var(--ink);box-sizing:border-box}
+input,select,textarea{width:100%;margin:4px 0}
+button{background:var(--go);color:#fff;border:0;cursor:pointer;margin:4px 4px 4px 0}
+nav button{background:var(--box);color:var(--ink)}nav .on{background:var(--go);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.card{background:var(--box);border:5px solid var(--r);border-radius:14px;padding:8px;overflow-wrap:anywhere}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}.card p{font-size:13px;margin:4px 0}
+.row{background:var(--box);padding:10px;border-radius:8px;margin:8px 0}
+</style></head><body><main id="app">Chargement…</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ▼▼ À REMPLIR avec les valeurs de ton projet Supabase ▼▼
+const URL_SB='https://pwbgzvvwcwkwietlzcdr.supabase.co', CLE='sb_publishable_11J8wDF6wwqSwSO8PsOWrw_XH37gcYo';
+const db=supabase.createClient(URL_SB,CLE), app=document.getElementById('app');
+const R=[['Commune','#8aa19e'],['Rare','#2f7fd1'],['Épique','#9b4fd0'],['Légendaire','#e0a100']];
+let me, tab='Boosters', qui='';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ok=async q=>{const {data,error}=await q;if(error){alert(error.message);throw error}return data};
+const carte=(c,extra='')=>`<div class="card" style="--r:${R[c.rarity-1][1]}">${c.img?`<img src="${esc(c.img)}" alt="">`:''}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p>${esc(c.descr)}</p>${extra}</div>`;
+
+function login(){
+ app.innerHTML=`<h1>Mes cartes</h1><input id="mail" type="email" placeholder="E-mail"><input id="mdp" type="password" placeholder="Mot de passe (6 caractères min.)"><input id="pseudo" placeholder="Pseudo (pour créer un compte)" maxlength="20"><button onclick="auth(false)">Se connecter</button><button onclick="auth(true)">Créer un compte</button>`;
+}
+async function auth(nouveau){
+ const c={email:$('mail').value,password:$('mdp').value};
+ if(nouveau){if(!$('pseudo').value.trim())return alert('Choisis un pseudo');
+  await ok(db.auth.signUp({...c,options:{data:{pseudo:$('pseudo').value.trim()}}}))}
+ else await ok(db.auth.signInWithPassword(c));
+ show();
+}
+async function show(t=tab){
+ tab=t;
+ const {data:{session}}=await db.auth.getSession();
+ if(!session)return login();
+ me=await ok(db.from('profiles').select().eq('id',session.user.id).single());
+ const tabs=me.admin?['Boosters','Galerie','Messages','Cartes','Joueurs']:['Boosters','Galerie','Messages'];
+ app.innerHTML=`<h1>${esc(me.pseudo)}, ${me.jetons} jetons</h1><nav>${tabs.map(x=>`<button class="${x==tab?'on':''}" onclick="show('${x}')">${x}</button>`).join('')}<button onclick="db.auth.signOut().then(login)">Quitter</button></nav><section id="s"></section>`;
+ await pages[tab]($('s'));
+}
+const pages={
+async Boosters(s){
+ const {price}=await ok(db.from('config').select().single());
+ s.innerHTML=`<p>Boosters à ouvrir : <b>${me.boosters}</b></p>${me.boosters?'<button onclick="ouvrir(this)">Ouvrir un booster</button>':'<p>Attends que l’admin t’en donne.</p>'}${price?`<button onclick="rpc('buy_booster')">Acheter un booster (${price} jetons)</button>`:''}<div class="grid" id="tirage"></div>`;
+},
+async Galerie(s){
+ const inv=await ok(db.from('inv').select('id,cards(*)').eq('owner',me.id));
+ const off=(await ok(db.from('msgs').select('inv').eq('status','offre'))).map(o=>o.inv);
+ const g={};inv.forEach(v=>(g[v.cards.id]??={c:v.cards,ids:[]}).ids.push(v.id));
+ s.innerHTML=`<p>${inv.length} cartes</p><div class="grid">${Object.values(g).sort((a,b)=>b.c.rarity-a.c.rarity).map(({c,ids})=>{const libre=ids.find(i=>!off.includes(i));return carte(c,`<p>×${ids.length}</p>`+(libre?`<button onclick="vendre(${libre})">Vendre</button>`:'<p>En vente</p>'))}).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
+},
+async Messages(s){
+ let choix='';
+ if(me.admin){
+  const j=await ok(db.from('profiles').select().neq('id',me.id));
+  if(!j.length){s.textContent='Aucun joueur inscrit.';return}
+  if(!j.some(x=>x.id==qui))qui=j[0].id;
+  choix=`<select onchange="qui=this.value;show()">${j.map(x=>`<option value="${x.id}" ${x.id==qui?'selected':''}>${esc(x.pseudo)}</option>`).join('')}</select>`;
+ }else qui=me.id;
+ const m=await ok(db.from('msgs').select().eq('player',qui).order('id'));
+ s.innerHTML=choix+(m.map(x=>`<div class="row"><b>${x.sender==me.id?'Moi':x.sender==x.player?'Joueur':'Admin'}</b> : ${esc(x.body)} ${x.status?`(${x.status})`:''}${me.admin&&x.status=='offre'?`<br><button onclick="rpc('answer',{m:${x.id},ok:true})">Acheter</button><button onclick="rpc('answer',{m:${x.id},ok:false})">Refuser</button>`:''}</div>`).join('')||'<p>Aucun message.</p>')+'<textarea id="txt" placeholder="Ton message"></textarea><button onclick="envoyer()">Envoyer</button><button onclick="show()">Actualiser</button>';
+},
+async Cartes(s){
+ const c=await ok(db.from('cards').select().order('id'));
+ s.innerHTML=`<input id="n" placeholder="Nom de la carte"><select id="r">${R.map((r,i)=>`<option value="${i+1}">${r[0]}</option>`).join('')}</select><textarea id="d" placeholder="Description"></textarea><input id="f" type="file" accept="image/*"><button onclick="creer()">Créer la carte</button><div class="grid">${c.map(x=>carte(x,`<button onclick="suppr(${x.id})">Supprimer</button>`)).join('')}</div>`;
+},
+async Joueurs(s){
+ const j=await ok(db.from('profiles').select().order('pseudo'));
+ const {price}=await ok(db.from('config').select().single());
+ s.innerHTML=j.map(x=>`<div class="row"><b>${esc(x.pseudo)}</b> : ${x.boosters} boosters, ${x.jetons} jetons<br><button onclick="rpc('give',{p:'${x.id}',n:1})">+1 booster</button><button onclick="rpc('give',{p:'${x.id}',n:-1})">−1</button></div>`).join('')+`<p>Prix d’un booster en jetons (0 = boutique fermée)</p><input id="prix" type="number" min="0" value="${price}"><button onclick="prix()">Enregistrer le prix</button>`;
+}};
+async function rpc(f,a){await ok(db.rpc(f,a));show()}
+async function ouvrir(b){
+ b.disabled=true;
+ const c=await ok(db.rpc('open_booster'));
+ me.boosters--;
+ $('s').innerHTML=`<button onclick="show()">Continuer</button><div class="grid">${c.map(x=>carte(x)).join('')}</div>`;
+}
+function vendre(i){const p=prompt('Ton prix en jetons ?');if(p!==null&&/^\d+$/.test(p))rpc('offer',{i,p:+p})}
+async function envoyer(){const body=$('txt').value.trim();if(!body)return;await ok(db.from('msgs').insert({player:qui,body}));show()}
+async function creer(){
+ const name=$('n').value.trim();if(!name)return alert('Donne un nom à la carte');
+ let img=null;const f=$('f').files[0];
+ if(f){const b=await createImageBitmap(f),k=Math.min(1,400/b.width),cv=document.createElement('canvas');
+  cv.width=b.width*k;cv.height=b.height*k;cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);img=cv.toDataURL('image/jpeg',.75)}
+ await ok(db.from('cards').insert({name,img,rarity:+$('r').value,descr:$('d').value}));show();
+}
+async function suppr(id){if(confirm('Supprimer cette carte chez tout le monde ?')){await ok(db.from('cards').delete().eq('id',id));show()}}
+async function prix(){await ok(db.from('config').update({price:Math.max(0,parseInt($('prix').value)||0)}).eq('id',1));show()}
+show();
+</script></body></html>
