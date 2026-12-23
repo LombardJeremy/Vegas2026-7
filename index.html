@@ -156,6 +156,7 @@ async Cartes(s){
  const c=await ok(db.from('cards').select().order('id'));
  liste=c;const e=c.find(x=>x.id==edit);
  s.innerHTML=(e?`<p>Modification de <b>${esc(e.name)}</b> (sans nouvelle image, l’actuelle est gardée)</p>`:'')+`<input id="n" placeholder="Nom de la carte"><select id="r">${R.map((r,i)=>`<option value="${i+1}">${r[0]}</option>`).join('')}</select><textarea id="d" placeholder="Description"></textarea><input id="f" type="file" accept="image/*"><button onclick="creer()">${e?'Enregistrer':'Créer la carte'}</button>${e?'<button onclick="edit=null;show()">Annuler</button>':''}<div class="grid">${c.map(x=>carte(x,`<button onclick="modifier(${x.id})">Modifier</button><button onclick="suppr(${x.id})">Supprimer</button>`)).join('')}</div>`;
+ s.querySelector('.grid').insertAdjacentHTML('beforebegin',`<div class="row"><b>Cartes créées : ${c.length}</b>${R.map((r,i)=>`<div style="display:flex;justify-content:space-between;border-left:6px solid ${r[1]};padding-left:8px;margin-top:6px"><span>${r[0]}</span><b>${c.filter(x=>x.rarity==i+1).length}</b></div>`).join('')}</div>`);
  cadrer(s,e?.img);trieur(s);
  if(e){$id(s,'n').value=e.name;$id(s,'r').value=e.rarity;$id(s,'d').value=e.descr||'';$id(s,'r').dispatchEvent(new Event('change'))}
 },
