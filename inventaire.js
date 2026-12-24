@@ -36,3 +36,13 @@ pages.Réglages=async s=>{
  };
  s.append(b);
 };
+
+// Statistiques de la galerie
+const galerie=pages.Galerie;
+pages.Galerie=async s=>{
+ const [,toutes]=await Promise.all([galerie(s),ok(db.from('cards').select('rarity'))]);
+ const miennes=[...s.querySelectorAll('.grid .card')].map(c=>({r:+c.dataset.r,n:parseInt(([...c.querySelectorAll('p')].find(p=>p.textContent.startsWith('×'))?.textContent||'×0').slice(1))}));
+ s.querySelector('select').insertAdjacentHTML('beforebegin',`<div class="row"><b>Collection : ${miennes.length} / ${toutes.length} cartes différentes</b>${R.map((r,i)=>{
+  const m=miennes.filter(x=>x.r==i+1);
+  return `<div style="display:flex;justify-content:space-between;gap:8px;border-left:6px solid ${r[1]};padding-left:8px;margin-top:6px"><span>${r[0]}</span><span><b>${m.length} / ${toutes.filter(x=>x.rarity==i+1).length}</b> · ${m.reduce((a,x)=>a+x.n,0)} ex.</span></div>`}).join('')}</div>`);
+};
