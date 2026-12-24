@@ -134,7 +134,7 @@ async Boosters(s){
 },
 async Galerie(s){
  const g=await ok(db.rpc('galerie'));
- s.innerHTML=`<p>${g.reduce((a,c)=>a+c.n,0)} cartes</p><div class="grid">${g.map(c=>carte({...c,img:c.has_img?VIDE:null},`<p>×${c.n}</p>`+(c.libre?`<button onclick="vendre(this,${c.libre})">Vendre</button>`:'<p>En vente</p>')).replace('<img ',`<img data-id="${c.id}" data-v="${c.v}" `)).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
+ s.innerHTML=`<p>${g.reduce((a,c)=>a+c.n,0)} cartes</p><div class="grid">${g.map(c=>carte({...c,img:c.has_img?VIDE:null},`<p>×${c.n}${c.n>c.dispo?` (${c.n-c.dispo} en vente)`:''}</p>`+(c.dispo?`<button onclick="vendre(this,${c.id},${c.dispo})">Vendre</button>`:'<p>En vente</p>')).replace('<img ',`<img data-id="${c.id}" data-v="${c.v}" `)).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
  trieur(s);
  voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
 },
@@ -177,12 +177,15 @@ async function ouvrir(b){
  me.boosters--;
  $('s').innerHTML=`<button onclick="show()">Continuer</button><div class="grid tir">${c.map((x,k)=>carte(x).replace('style="',`style="animation-delay:${k*.15}s;`)).join('')}</div>`;
 }
-function vendre(b,i){
- b.outerHTML=`<input id="p${i}" type="number" inputmode="numeric" min="0" placeholder="Prix en jetons"><button onclick="proposer(${i})">Proposer</button>`;
-}
-async function proposer(i){
- const v=$('p'+i).value;if(!/^\d+$/.test(v))return toast('Entre un prix entier');
- await ok(db.rpc('offer',{i,p:+v}));toast('Offre envoyée à l’admin');show();
+function vendre(b,c,max){
+ const d=document.createElement('div');d.onclick=e=>e.stopPropagation();
+ d.innerHTML=`<label>Quantité (max ${max})<input type="number" inputmode="numeric" min="1" max="${max}" value="1"></label><label>Prix à l’unité<input type="number" inputmode="numeric" min="0"></label><p></p><button>Proposer</button>`;
+ const [q,u]=d.querySelectorAll('input'),t=d.querySelector('p');
+ const valide=()=>/^\d+$/.test(u.value)&&Number.isInteger(+q.value)&&+q.value>=1&&+q.value<=max;
+ d.oninput=()=>t.textContent=valide()?`${+u.value} l’unité, ${q.value*u.value} jetons le paquet`:'';
+ d.querySelector('button').onclick=async()=>{if(!valide())return toast('Vérifie la quantité et le prix');
+  await ok(db.rpc('offre_lot',{c,q:+q.value,u:+u.value}));toast('Offre envoyée à l’admin');show()};
+ b.replaceWith(d);
 }
 async function jetons(p){
  const q=parseInt($('j'+p).value);if(!q)return toast('Entre un nombre de jetons');
@@ -207,5 +210,5 @@ async function taux(){
 async function prix(){await ok(db.from('config').update({price:Math.max(0,parseInt($('prix').value)||0)}).eq('id',1));show()}
 show();
 </script><script src="vue3d.js?v=7"></script>
-<script src="inventaire.js?v=1"></script>
+<script src="inventaire.js?v=2"></script>
 </body></html>
