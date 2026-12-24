@@ -24,3 +24,15 @@ pages.Joueurs=async s=>{
  trieur(s);
  voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
 };
+
+// Vider sa propre galerie (onglet Réglages, réservé à l'admin)
+const reglages=pages.Réglages;
+pages.Réglages=async s=>{
+ await reglages(s);
+ const b=document.createElement('button');b.textContent='Vider ma galerie';b.style.background='#a32d2d';
+ b.onclick=async()=>{
+  if(!confirm('Supprimer définitivement TOUTES les cartes de ta galerie ?'))return;
+  await ok(db.rpc('vider_ma_galerie'));toast('Ta galerie est vide');show();
+ };
+ s.append(b);
+};
