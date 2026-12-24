@@ -17,6 +17,7 @@ css.textContent=`.card{cursor:pointer}
 #v3 .holo::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent calc(var(--x) - 32%),#ff5fa2 calc(var(--x) - 20%),#ffe45c calc(var(--x) - 10%),#5cffb0 var(--x),#55cfff calc(var(--x) + 10%),#c58bff calc(var(--x) + 20%),transparent calc(var(--x) + 32%));opacity:var(--o)}
 #v3 button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:#fff2;color:#fff;width:44px;height:44px;border-radius:50%}
 #v3 small{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));color:#cfe}
+#v3 .face.prisma{border-color:transparent;background:linear-gradient(#0e1114,#0e1114) padding-box,conic-gradient(#f06,#fc0,#3f9,#0cf,#c4f,#f06) border-box}
 @keyframes v3f{from{opacity:0}}@keyframes v3z{from{transform:scale(.3) rotate(-8deg)}}`;
 document.head.append(css);
 
@@ -25,10 +26,10 @@ function ouvrir(carte){
  copie.querySelectorAll('button,input').forEach(e=>e.remove());
  copie.querySelectorAll('p').forEach(p=>{if(/^×|^En vente$/.test(p.textContent))p.remove()});
  const rarete=copie.querySelector('p')?.textContent;
- const holo={'Épique':.22,'Légendaire':.38}[rarete];
+ const holo={'Épique':.22,'Légendaire':.38,'Prismatique':.55}[rarete];
  const v=document.createElement('div');v.id='v3';
  v.style.setProperty('--r',carte.style.getPropertyValue('--r'));
- v.innerHTML=`<button aria-label="Fermer">✕</button><div class="zoom"><div class="obj"><div class="face av ${holo?'holo':''}" style="--o:${holo||0}">${copie.innerHTML}</div><div class="face dos">★</div></div></div><small>Glisse pour faire tourner la carte</small>`;
+ v.innerHTML=`<button aria-label="Fermer">✕</button><div class="zoom"><div class="obj"><div class="face av ${holo?'holo':''} ${rarete=='Prismatique'?'prisma':''}" style="--o:${holo||0}">${copie.innerHTML}</div><div class="face dos">★</div></div></div><small>Glisse pour faire tourner la carte</small>`;
  document.body.append(v);document.body.style.overflow='hidden';
  const o=v.querySelector('.obj');
  let ry=0,rx=0,depart=null;
