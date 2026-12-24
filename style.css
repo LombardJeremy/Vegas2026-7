@@ -24,3 +24,5 @@ nav button.on{background:linear-gradient(160deg,#17918b,#0b5754);color:#fff}
 @keyframes lueur{50%{text-shadow:0 0 8px var(--r)}}
 @keyframes balaye{from{background-position:100% 0}to{background-position:0 0}}
 @keyframes arc{to{background-position:200% 0}}
+/* Même thème sombre sur tous les appareils, sans retouche par le navigateur */
+:root{--bg:#0e2224;--ink:#e6f2ef;--box:#17353a;--go:#2b9c93;color-scheme:only dark}
