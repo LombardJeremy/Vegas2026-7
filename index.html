@@ -39,7 +39,8 @@ nav button{margin:0;padding:6px 2px;font-size:13px}
 .card b,.card .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none;line-height:1.3;height:2.6em}
 .card b{margin-top:6px}.card .desc+*{margin-top:auto}
 .card[data-r="6"]{border-color:transparent;background:linear-gradient(var(--box),var(--box)) padding-box,conic-gradient(#f06,#fc0,#3f9,#0cf,#c4f,#f06) border-box}
-</style></head><body><div id="toast" role="status"></div><main id="app">Chargement…</main>
+</style>
+<link rel="stylesheet" href="style.css?v=1"></head><body><div id="toast" role="status"></div><main id="app">Chargement…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
@@ -205,5 +206,5 @@ async function taux(){
 }
 async function prix(){await ok(db.from('config').update({price:Math.max(0,parseInt($('prix').value)||0)}).eq('id',1));show()}
 show();
-</script><script src="vue3d.js?v=6"></script>
+</script><script src="vue3d.js?v=7"></script>
 </body></html>

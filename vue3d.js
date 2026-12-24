@@ -29,7 +29,7 @@ function ouvrir(carte){
  const holo={'Épique':.22,'Légendaire':.38,'Prismatique':.55}[rarete];
  const v=document.createElement('div');v.id='v3';
  v.style.setProperty('--r',carte.style.getPropertyValue('--r'));
- v.innerHTML=`<button aria-label="Fermer">✕</button><div class="zoom"><div class="obj"><div class="face av ${holo?'holo':''} ${rarete=='Prismatique'?'prisma':''}" style="--o:${holo||0}">${copie.innerHTML}</div><div class="face dos">★</div></div></div><small>Glisse pour faire tourner la carte</small>`;
+ v.innerHTML=`<button aria-label="Fermer">✕</button><div class="zoom"><div class="obj"><div data-r="${carte.dataset.r}" class="face av ${holo?'holo':''} ${rarete=='Prismatique'?'prisma':''}" style="--o:${holo||0}">${copie.innerHTML}</div><div class="face dos">★</div></div></div><small>Glisse pour faire tourner la carte</small>`;
  document.body.append(v);document.body.style.overflow='hidden';
  const o=v.querySelector('.obj');
  let ry=0,rx=0,depart=null;

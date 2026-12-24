@@ -1,0 +1,26 @@
+/* Interface */
+body{background:radial-gradient(circle at 50% -10%,#2b9c9340,transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+button{border-radius:12px;font-weight:800;background:linear-gradient(160deg,#17918b,#0b5754);box-shadow:0 3px 10px #0003}
+input,select,textarea{border-radius:12px;border-color:#7a9a9766}
+:focus-visible{outline:3px solid #2b9c93;outline-offset:2px}
+.row{border-radius:14px;box-shadow:0 4px 14px #0002}
+nav{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-radius:18px 18px 0 0}
+nav button{background:var(--box);color:var(--ink);box-shadow:none}
+nav button.on{background:linear-gradient(160deg,#17918b,#0b5754);color:#fff}
+/* Cartes */
+.card{border-width:4px;border-radius:16px;background:linear-gradient(165deg,color-mix(in srgb,var(--r) 24%,var(--box)),var(--box) 65%);box-shadow:0 6px 16px color-mix(in srgb,var(--r) 35%,transparent)}
+.card:hover{transform:translateY(-3px)}
+.card img,.card .vide{border-radius:10px;box-shadow:0 0 0 2px color-mix(in srgb,var(--r) 70%,transparent)}
+.card b+p,#v3 .av b+p{align-self:flex-start;background:var(--r);color:#fff;padding:1px 9px;border-radius:99px;font-weight:800;font-size:12px;text-shadow:0 1px 2px #0008}
+.card[data-r="6"]{border-color:transparent;background:linear-gradient(165deg,color-mix(in srgb,#c4f 20%,var(--box)),var(--box)) padding-box,conic-gradient(#f06,#fc0,#3f9,#0cf,#c4f,#f06) border-box}
+.card[data-r="6"] b+p,#v3 [data-r="6"] b+p{background:linear-gradient(90deg,#f06,#f90,#0a8,#08f,#93f)}
+/* Noms animés : 2 peu commune, 3 rare, 4 épique, 5 légendaire, 6 prismatique */
+[data-r="2"] b{animation:lueur 3s ease-in-out infinite}
+[data-r="3"] b,[data-r="4"] b,[data-r="5"] b{background-image:linear-gradient(100deg,var(--texte) 40%,var(--r) 50%,var(--texte) 60%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:balaye 3.5s linear infinite}
+.card{--texte:var(--ink)}#v3 .av{--texte:#f2f2f2}
+[data-r="4"] b{animation-duration:2.6s;filter:drop-shadow(0 0 4px var(--r))}
+[data-r="5"] b{background-image:linear-gradient(100deg,#c48a00 35%,#ffe27a 50%,#c48a00 65%);animation-duration:2s;filter:drop-shadow(0 0 5px #e0a10099)}
+[data-r="6"] b{background:linear-gradient(90deg,#f06,#f90,#0a8,#08f,#93f,#f06) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:arc 3s linear infinite}
+@keyframes lueur{50%{text-shadow:0 0 8px var(--r)}}
+@keyframes balaye{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes arc{to{background-position:200% 0}}
