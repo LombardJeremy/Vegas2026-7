@@ -46,3 +46,19 @@ pages.Galerie=async s=>{
   const m=miennes.filter(x=>x.r==i+1);
   return `<div style="display:flex;justify-content:space-between;gap:8px;border-left:6px solid ${r[1]};padding-left:8px;margin-top:6px"><span>${r[0]}</span><span><b>${m.length} / ${toutes.filter(x=>x.rarity==i+1).length}</b> · ${m.reduce((a,x)=>a+x.n,0)} ex.</span></div>`}).join('')}</div>`);
 };
+
+// L'admin choisit combien de boosters se donner
+const reglagesAvant=pages.Réglages;
+pages.Réglages=async s=>{
+ await reglagesAvant(s);
+ const ancien=[...s.querySelectorAll('button')].find(b=>b.textContent=='Me donner 1 booster');
+ const d=document.createElement('div');
+ d.innerHTML=`<p>Tu as ${me.boosters} booster(s)</p><label>Boosters à me donner<input type="number" inputmode="numeric" min="1" max="1000" value="10"></label><button>Me les donner</button>`;
+ d.querySelector('button').onclick=async e=>{
+  const n=Number(d.querySelector('input').value);
+  if(!Number.isInteger(n)||n<1||n>1000)return toast('Entre 1 et 1000');
+  e.target.disabled=true;
+  await ok(db.rpc('give',{p:me.id,n}));toast(n+' booster(s) ajouté(s)');show();
+ };
+ ancien.parentElement.replaceWith(d);
+};
