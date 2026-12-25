@@ -53,7 +53,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeo
 const $id=(s,i)=>s.querySelector('#'+i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ok=async q=>{const {data,error}=await q;if(error){toast(error.message);throw error}return data};
-const carte=(c,extra='')=>`<div class="card" data-r="${c.rarity}" style="--r:${R[c.rarity-1][1]}">${c.img?`<img loading="lazy" decoding="async" src="${esc(c.img)}" alt="">`:'<div class="vide"></div>'}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p class="desc">${esc(c.descr)}</p>${extra}</div>`;
+const carte=(c,extra='')=>`<div class="card" data-id="${c.id}" data-r="${c.rarity}" style="--r:${R[c.rarity-1][1]}">${c.img?`<img loading="lazy" decoding="async" src="${esc(c.img)}" alt="">`:'<div class="vide"></div>'}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p class="desc">${esc(c.descr)}</p>${extra}</div>`;
 
 function login(){
  app.innerHTML=`<h1>Mes cartes</h1><input id="mail" type="email" placeholder="E-mail"><input id="mdp" type="password" placeholder="Mot de passe (6 caractères min.)"><input id="pseudo" placeholder="Pseudo (pour créer un compte)" maxlength="20"><button onclick="auth(false)">Se connecter</button><button onclick="auth(true)">Créer un compte</button>`;
@@ -211,4 +211,5 @@ async function prix(){await ok(db.from('config').update({price:Math.max(0,parseI
 show();
 </script><script src="vue3d.js?v=8"></script>
 <script src="inventaire.js?v=4"></script>
+<script src="nouveautes.js?v=1"></script>
 </body></html>
