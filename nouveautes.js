@@ -2,7 +2,30 @@
 (()=>{
 const css=document.createElement('style');
 css.textContent=`.card{position:relative}.card .neuf{position:absolute;top:-4px;left:-4px;z-index:1;background:#e5254f;color:#fff;font:800 12px sans-serif;padding:3px 9px;border-radius:99px;box-shadow:0 2px 8px #0008}#v3 .neuf{display:none}`;
+css.textContent+=`
+#fete{position:fixed;inset:0;z-index:30;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#050c0ef2;color:#fff;text-align:center;animation:fond .3s}
+#fete h2{margin:0;z-index:1;text-shadow:0 0 16px var(--r);animation:pop .6s .3s cubic-bezier(.2,1.6,.4,1) backwards}
+#fete .card{z-index:1;width:min(66vw,34vh,260px);--box:#17353a;--ink:#e6f2ef;color:#e6f2ef;box-shadow:0 0 50px var(--r);animation:arrive 1s cubic-bezier(.2,1.2,.4,1) backwards}
+#fete small{z-index:1}
+#fete .rayons{position:absolute;width:220vmax;height:220vmax;left:calc(50% - 110vmax);top:calc(50% - 110vmax);background:repeating-conic-gradient(var(--r) 0 6deg,transparent 0 20deg);opacity:.2;animation:tourne 14s linear infinite;-webkit-mask:radial-gradient(#000,transparent 60%);mask:radial-gradient(#000,transparent 60%)}
+#fete i{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:var(--r);opacity:0;animation:eclat 1.4s .5s ease-out}
+@keyframes fond{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.3)}}@keyframes arrive{from{opacity:0;transform:perspective(900px) rotateY(540deg) scale(.1)}}@keyframes tourne{to{transform:rotate(360deg)}}@keyframes eclat{from{opacity:1;transform:none}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}`;
 document.head.append(css);
+
+// Révélation plein écran d'une carte Épique ou mieux, obtenue pour la première fois
+async function celebrer(liste){
+ for(const c of liste){
+  const img=c.has_img?(await ok(db.from('cards').select('img').eq('id',c.id).single())).img:null;
+  await new Promise(fini=>{
+   const o=document.createElement('div'),[nom,couleur]=R[c.rarity-1];
+   o.id='fete';o.style.setProperty('--r',couleur);
+   o.innerHTML=`<div class="rayons"></div>${Array.from({length:28},(_,i)=>{const a=i/28*6.283,d=35+Math.random()*25;return `<i style="--dx:${Math.cos(a)*d}vmax;--dy:${Math.sin(a)*d}vmax"></i>`}).join('')}<h2>Nouvelle carte ${nom} !</h2>${carte({...c,img})}<small>Touche pour continuer</small>`;
+   const debut=Date.now();
+   o.onclick=e=>{e.stopPropagation();if(Date.now()-debut<900)return;o.remove();fini()};
+   document.body.append(o);navigator.vibrate?.(80);
+  });
+ }
+}
 const badge=c=>c.insertAdjacentHTML('beforeend','<span class="neuf">NEW</span>');
 const mes=()=>ok(db.from('decouvertes').select('card,vue').eq('player',me.id));
 
@@ -54,5 +77,8 @@ function montrer(tirees,avant,q){
   if(!deja.has(+el.dataset.id)){badge(el);deja.add(+el.dataset.id)}
  });
  voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
+ // la plus rare est révélée en dernier
+ const uniques=[...new Map(tirees.map(c=>[c.id,c])).values()];
+ celebrer(uniques.filter(c=>c.rarity>=4&&!avant.has(c.id)).sort((a,b)=>a.rarity-b.rarity));
 }
 })();

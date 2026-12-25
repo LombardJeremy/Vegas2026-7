@@ -13,7 +13,7 @@ css.textContent=`.card{cursor:pointer}
 #v3 .av b,#v3 .av .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none}
 #v3 .av .desc{-webkit-line-clamp:3}
 #v3 .dos{transform:rotateY(180deg) translateZ(1px);background:repeating-conic-gradient(from 0deg,#0d6e6a 0 15deg,#12383c 0 30deg);display:flex;align-items:center;justify-content:center;font-size:80px;color:#ffd866}
-#v3 .av::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent calc(var(--x) - 18%),#fff6 var(--x),transparent calc(var(--x) + 18%))}
+#v3 .av::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent calc(var(--x) - 18%),#fff2 var(--x),transparent calc(var(--x) + 18%))}
 #v3 .holo::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent calc(var(--x) - 32%),#ff5fa2 calc(var(--x) - 20%),#ffe45c calc(var(--x) - 10%),#5cffb0 var(--x),#55cfff calc(var(--x) + 10%),#c58bff calc(var(--x) + 20%),transparent calc(var(--x) + 32%));opacity:var(--o)}
 #v3 button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:#fff2;color:#fff;width:44px;height:44px;border-radius:50%}
 #v3 small{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));color:#cfe}
@@ -26,7 +26,7 @@ function ouvrir(carte){
  copie.querySelectorAll('button,input').forEach(e=>e.remove());
  copie.querySelectorAll('p').forEach(p=>{if(/^×|^En vente$/.test(p.textContent))p.remove()});
  const rarete=copie.querySelector('p')?.textContent;
- const holo={'Épique':.22,'Légendaire':.38,'Prismatique':.55}[rarete];
+ const holo={'Épique':.09,'Légendaire':.15,'Prismatique':.22}[rarete];
  const v=document.createElement('div');v.id='v3';
  v.style.setProperty('--r',carte.style.getPropertyValue('--r'));
  v.innerHTML=`<button aria-label="Fermer">✕</button><div class="zoom"><div class="obj"><div data-r="${carte.dataset.r}" class="face av ${holo?'holo':''} ${rarete=='Prismatique'?'prisma':''}" style="--o:${holo||0}">${copie.innerHTML}</div><div class="face dos">★</div></div></div><small>Glisse pour incliner la carte</small>`;
