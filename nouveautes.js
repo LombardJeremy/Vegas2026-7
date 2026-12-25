@@ -65,20 +65,20 @@ pages.Boosters=async s=>{
  b.replaceWith(d);
 };
 function montrer(tirees,avant,q){
- // un seul booster : carte par carte ; plusieurs : regroupées, les plus rares d'abord
- let liste=tirees.map(c=>({...c,nb:1}));
- if(q>1){const g={};tirees.forEach(c=>g[c.id]?g[c.id].nb++:g[c.id]={...c,nb:1});liste=Object.values(g).sort((a,b)=>b.rarity-a.rarity)}
- const s=$('s');
- s.innerHTML=`<button id="suite">Continuer</button><p>${tirees.length} cartes obtenues, dont ${new Set(tirees.filter(c=>!avant.has(c.id)).map(c=>c.id)).size} nouvelle(s)</p><div class="grid tir">${liste.map(c=>carte({...c,img:c.has_img?VIDE:null},c.nb>1?`<p>×${c.nb}</p>`:'').replace('<img ',`<img data-id="${c.id}" data-v="${c.v}" `)).join('')}</div>`;
- s.querySelector('#suite').onclick=()=>show();
- const deja=new Set(avant);
- s.querySelectorAll('.grid .card').forEach((el,k)=>{
-  el.style.animationDelay=Math.min(k,15)*.12+'s';
-  if(!deja.has(+el.dataset.id)){badge(el);deja.add(+el.dataset.id)}
- });
- voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
- // la plus rare est révélée en dernier
- const uniques=[...new Map(tirees.map(c=>[c.id,c])).values()];
- celebrer(uniques.filter(c=>c.rarity>=4&&!avant.has(c.id)).sort((a,b)=>a.rarity-b.rarity));
+ const s=$('s'),taille=tirees.length/q,deja=new Set(avant);
+ const paquet=k=>{
+  const cartes=tirees.slice(k*taille,(k+1)*taille);
+  const neuves=[...new Map(cartes.filter(c=>!deja.has(c.id)).map(c=>[c.id,c])).values()];
+  s.innerHTML=`<button id="suite">${k<q-1?'Booster suivant':'Continuer'}</button><p>${q>1?`Booster ${k+1} / ${q}`:'Ton booster'}</p><div class="grid tir">${cartes.map(c=>carte({...c,img:c.has_img?VIDE:null}).replace('<img ',`<img data-id="${c.id}" data-v="${c.v}" `)).join('')}</div>`;
+  s.querySelector('#suite').onclick=()=>{if(k<q-1){paquet(k+1);scrollTo(0,0)}else show()};
+  s.querySelectorAll('.grid .card').forEach((el,x)=>{
+   el.style.animationDelay=Math.min(x,15)*.15+'s';
+   if(!deja.has(+el.dataset.id)){badge(el);deja.add(+el.dataset.id)}
+  });
+  voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
+  // la plus rare est révélée en dernier
+  celebrer(neuves.filter(c=>c.rarity>=4).sort((a,b)=>a.rarity-b.rarity));
+ };
+ paquet(0);
 }
 })();
