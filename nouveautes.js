@@ -82,3 +82,24 @@ function montrer(tirees,avant,q){
  paquet(0);
 }
 })();
+
+// Booster gratuit toutes les 8 h (l'heure est contrôlée par le serveur)
+(()=>{
+const avant=pages.Boosters;
+pages.Boosters=async s=>{
+ const [,reste]=await Promise.all([avant(s),ok(db.rpc('daily_attente'))]);
+ const d=document.createElement('div');d.className='row';
+ d.innerHTML=`<b>Booster gratuit</b><p></p><button>Récupérer mon booster</button>`;
+ const t=d.querySelector('p'),b=d.querySelector('button'),fin=Date.now()+reste*1000;
+ let affiche=false,minuteur;
+ const maj=()=>{
+  if(d.isConnected)affiche=true;else if(affiche)return clearInterval(minuteur);
+  const x=Math.max(0,Math.ceil((fin-Date.now())/1000)),n=v=>String(v).padStart(2,'0');
+  t.textContent=x?`Prochain dans ${Math.floor(x/3600)} h ${n(Math.floor(x/60)%60)} min ${n(x%60)} s`:'Disponible !';
+  b.hidden=x>0;
+ };
+ b.onclick=async()=>{b.disabled=true;await ok(db.rpc('daily_prendre'));toast('1 booster ajouté');show()};
+ maj();minuteur=setInterval(maj,1000);
+ s.prepend(d);
+};
+})();
