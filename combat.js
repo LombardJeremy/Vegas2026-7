@@ -2,7 +2,7 @@
 const PUISS=[10,20,35,50,70,100];
 const carteBase=carte;
 carte=(c,extra)=>{const h=carteBase(c,extra);if(!c.kind)return h;
- return h.replace(/<\/div>$/,`<span class="stat">${c.kind=='unit'?'⚔ '+(c.puissance??PUISS[c.rarity-1]):'✦ ×'+(c.mult??1.5)}</span></div>`)};
+ return h.replace(/<\/div>$/,`<span class="stat">${c.kind=='unit'?'⚔ '+(c.puissance??PUISS[c.rarity-1]):'✦ ×'+(c.mult??1)}</span></div>`)};
 {const css=document.createElement('style');css.textContent=`.card{position:relative}.stat{position:absolute;top:4px;right:4px;z-index:2;background:#000c;color:#fff;font:800 13px sans-serif;padding:3px 8px;border-radius:99px}`;document.head.append(css)}
 
 // champs du formulaire de carte
@@ -10,7 +10,7 @@ function combatChamps(){const n=id=>$(id).value===''?null:Number($(id).value);re
 const cartesAvant=pages.Cartes;
 pages.Cartes=async s=>{
  await cartesAvant(s);const e=liste.find(x=>x.id==edit);
- s.querySelector('#d').insertAdjacentHTML('beforebegin',`<select id="k"><option value="unit">Unité</option><option value="event">Événement</option></select><input id="pw" type="number" step="1" placeholder="Puissance (vide = selon la rareté)"><input id="mu" type="number" step="0.1" min="-10" max="10" placeholder="Multiplicateur (vide = 1,5)">`);
+ s.querySelector('#d').insertAdjacentHTML('beforebegin',`<select id="k"><option value="event">Événement</option><option value="unit">Unité</option></select><input id="pw" type="number" step="1" placeholder="Puissance (vide = selon la rareté)"><input id="mu" type="number" step="0.1" min="-10" max="10" placeholder="Multiplicateur (vide = 1)">`);
  const k=s.querySelector('#k'),pw=s.querySelector('#pw'),mu=s.querySelector('#mu');
  if(e){k.value=e.kind;pw.value=e.puissance??'';mu.value=e.mult??''}
  (k.onchange=()=>{pw.hidden=k.value!='unit';mu.hidden=k.value!='event'})();
