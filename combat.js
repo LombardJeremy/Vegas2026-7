@@ -46,19 +46,18 @@ pages.Combat=async s=>{
   if((me.admin&&d.statut!='fini')||(d.cote&&['attente','admin'].includes(d.statut)))bouton('Annuler le duel','duel_annuler',{d:d.id});
   (d.hist||[]).map((h,i)=>`<div class="row"><b>Manche ${i+1} : ${nom(h.g)}</b>${['a','b'].map(c=>`<br>${nom(c)} : ${esc(h[c].nom)} (${h[c].total})${h[c].bonus?`<br><small>✦ ${esc(h[c].bonus)}</small>`:''}`).join('')}</div>`).reverse().forEach(x=>s.insertAdjacentHTML('beforeend',x));
   if(d.statut=='combat'&&d.cote){
+   const P=c=>c.puissance??PUISS[c.rarity-1],moi=P(d.champ),lui=P(d.adv),r=v=>Math.round(v*10)/10;
    const zone=document.createElement('div');
-   zone.innerHTML='<p><b>Ton champion et celui de l’adversaire</b></p>';
-   vignettes(zone,vue(d.champ,'<p>Toi</p>')+vue(d.adv,'<p>Adversaire</p>'));
-   zone.insertAdjacentHTML('beforeend',`<p><b>${d.joue?'Carte jouée, on attend l’adversaire…':'Choisis 1 carte : une unité remplace ton champion, un événement frappe au hasard (50/50).'}</b></p>`);
-   if(!d.joue){
-    const g=document.createElement('div');g.className='grid';
-    g.innerHTML=(d.main||[]).map(c=>vue(c,`<button data-x="${c.inv}">Jouer</button>`)).join('');
-    zone.append(g);
-    g.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await ok(db.rpc('duel_jouer',{d:d.id,x:+b.dataset.x}))}finally{show()}});
-   }
+   zone.innerHTML=`<div class="face2"><div><h3>TON UNITÉ</h3><div class="grid">${vue(d.champ)}</div><div class="force">⚔ ${moi}</div></div><b>VS</b><div><h3>ADVERSAIRE</h3><div class="grid">${vue(d.adv)}</div><div class="force">⚔ ${lui}</div></div></div><h3>${d.joue?'✔ Carte jouée. En attente de l’adversaire…':'À toi : joue 1 de ces 3 cartes'}</h3>`;
+   if(!d.joue)zone.insertAdjacentHTML('beforeend',(d.main||[]).map(c=>{const m=c.mult??1;
+    const effet=c.kind=='unit'?`<b>⚔ Nouvelle unité</b><br>Elle remplace la tienne : puissance <b>${P(c)}</b> au lieu de ${moi}.`
+     :`<b>✦ Événement ×${m}</b><br>Pile ou face :<br>• ton unité : ${moi} → <b>${r(moi*m)}</b><br>• ou l’adverse : ${lui} → <b>${r(lui*m)}</b>`;
+    return `<div class="row choix"><div class="grid">${vue(c)}</div><div><p>${effet}</p><button data-x="${c.inv}">Jouer cette carte</button></div></div>`}).join(''));
    s.querySelector('.row').after(zone);
-   s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
+   zone.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{zone.querySelectorAll('[data-x]').forEach(x=>x.disabled=true);try{await ok(db.rpc('duel_jouer',{d:d.id,x:+b.dataset.x}))}finally{show()}});
+   voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
   }
+  reveler(d);
  }else s.insertAdjacentHTML('beforeend','<p>Aucun combat pour le moment. Lance un défi depuis l’onglet Joueurs.</p>');
  if(me.admin){
   s.insertAdjacentHTML('beforeend',`<p>Délai entre deux combats, en heures (pour tous)</p><input id="delai" type="number" min="0" step="0.5" value="${e.delai}"><button id="okd">Enregistrer</button>`);
@@ -67,7 +66,47 @@ pages.Combat=async s=>{
 };
 // actualisation automatique de l'écran de combat
 setInterval(async()=>{
- if(tab!='Combat'||!me||document.hidden||document.querySelector('#v3'))return;
+ if(tab!='Combat'||!me||document.hidden||document.querySelector('#v3,#res'))return;
  const {data}=await db.rpc('duel_etat');
  if(data&&tab=='Combat'&&empreinte(data)!=vuDuel){vuDuel=empreinte(data);show()}
 },4000);
+
+// Écrans de résultat (chaque manche, puis le duel), vus une seule fois par appareil
+function ecran(html){return new Promise(fini=>{
+ const o=document.createElement('div');o.id='res';o.innerHTML=html+'<button>Continuer</button>';
+ o.querySelector('button').onclick=()=>{o.remove();fini()};document.body.append(o);
+})}
+let enCours=false;
+async function reveler(d){
+ if(enCours||!d.hist?.length)return;
+ const cle=`duel-${me.id}-${d.id}`;let vu={n:0,fin:false};
+ try{vu=JSON.parse(localStorage.getItem(cle))||vu}catch{}
+ const garder=()=>{try{localStorage.setItem(cle,JSON.stringify(vu))}catch{}};
+ enCours=true;
+ const nom=c=>esc(c=='a'?d.na:d.nb),score={a:0,b:0};
+ for(const [i,h] of d.hist.entries()){
+  score[h.g]++;if(i<vu.n)continue;
+  const camp=c=>`<div class="camp ${c} ${h.g==c?'gagne':'perd'}"><small>${nom(c)}</small><b>${esc(h[c].nom)}</b><div class="force">${h[c].total}</div>${h[c].bonus?`<small>✦ ${esc(h[c].bonus)}</small>`:''}</div>`;
+  const verdict=!d.cote?nom(h.g)+' remporte la manche':h.g==d.cote?'MANCHE GAGNÉE':'MANCHE PERDUE';
+  await ecran(`<p>Manche ${i+1} / 3</p>${camp('a')}<p>VS</p>${camp('b')}<h2 class="${d.cote&&h.g!=d.cote?'rouge':'vert'}">${verdict}</h2><p>Score : ${nom('a')} ${score.a} – ${score.b} ${nom('b')}</p>`);
+  vu.n=i+1;garder();
+ }
+ if(d.statut=='fini'&&!vu.fin){
+  const gagne=d.cote&&(d.cote=='a'?d.na:d.nb)==d.gagnant;
+  await ecran(`<div class="trophee">${!d.cote||gagne?'🏆':'💀'}</div><h1 class="${d.cote&&!gagne?'rouge':'vert'}">${!d.cote?esc(d.gagnant)+' gagne le duel':gagne?'VICTOIRE !':'DÉFAITE'}</h1><p>Score final : ${d.score.a} – ${d.score.b}</p>${d.prise?`<p>${!d.cote?'Carte transférée':gagne?'Tu remportes la carte':'Tu perds la carte'} :<br><b>${esc(d.prise)}</b></p>`:''}`);
+  vu.fin=true;garder();
+ }
+ enCours=false;
+}
+{const css=document.createElement('style');css.textContent=`
+.face2{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center}.face2>div{min-width:0}.face2 .grid,.choix .grid{grid-template-columns:100%}.face2 h3{font-size:14px;margin:8px 0}
+.force{font-size:30px;font-weight:800;margin:4px}
+.choix{display:grid;grid-template-columns:42% 1fr;gap:10px;align-items:center}.choix p{margin:0 0 6px}.choix button{width:100%}
+#res{position:fixed;inset:0;z-index:25;overflow:auto;background:#050c0e;color:#fff;text-align:center;padding:24px 16px;display:flex;flex-direction:column;align-items:center}
+#res>:first-child{margin-top:auto}#res>:last-child{margin-bottom:auto;flex:none}#res p{margin:8px}
+#res .camp{width:min(100%,340px);box-sizing:border-box;padding:10px;border-radius:14px;border:3px solid #567;display:flex;flex-direction:column;flex:none;animation:g .5s backwards}
+#res .camp.b{animation-name:dr;animation-delay:.25s}#res .gagne{border-color:#4ade80;box-shadow:0 0 24px #4ade8099}#res .perd{opacity:.65}
+#res h2,#res h1{animation:tampon .5s .9s cubic-bezier(.2,1.8,.4,1) backwards}
+#res .vert{color:#4ade80}#res .rouge{color:#ff6b6b}.trophee{font-size:90px;animation:tampon .7s cubic-bezier(.2,1.8,.4,1)}
+@keyframes g{from{opacity:0;transform:translateX(-100vw)}}@keyframes dr{from{opacity:0;transform:translateX(100vw)}}@keyframes tampon{from{opacity:0;transform:scale(3)}}`;
+document.head.append(css)}
