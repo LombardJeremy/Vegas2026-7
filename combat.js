@@ -118,10 +118,10 @@ document.head.append(css)}
 
 // Choix de la carte mise en jeu
 async function choisirMise(){
- const cartes=(await ok(db.rpc('galerie'))).filter(c=>c.dispo>0);
+ const cartes=(await ok(db.rpc('galerie'))).filter(c=>c.dispo>0&&c.rarity>=4);
  return new Promise(fini=>{
   const o=document.createElement('div');o.id='res';
-  o.innerHTML=`<h2>Quelle carte mets-tu en jeu ?</h2><p>Si tu perds, ton adversaire la gagne.</p><button id="non">Annuler</button><div class="grid">${cartes.map(c=>vue(c,`<button data-c="${c.id}">Miser</button>`)).join('')}</div>`;
+  o.innerHTML=`<h2>Quelle carte mets-tu en jeu ?</h2><p>Épique ou mieux. Si tu perds, ton adversaire la gagne.</p>${cartes.length?'':'<p>Tu n’as aucune carte Épique ou mieux disponible.</p>'}<button id="non">Annuler</button><div class="grid">${cartes.map(c=>vue(c,`<button data-c="${c.id}">Miser</button>`)).join('')}</div>`;
   const clore=v=>{o.remove();fini(v)};
   o.querySelector('#non').onclick=()=>clore(null);
   o.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>clore(+b.dataset.c));
