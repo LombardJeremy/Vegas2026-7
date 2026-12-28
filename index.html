@@ -134,7 +134,7 @@ async Boosters(s){
 },
 async Galerie(s){
  const g=await ok(db.rpc('galerie'));
- s.innerHTML=`<p>${g.reduce((a,c)=>a+c.n,0)} cartes</p><div class="grid">${g.map(c=>carte({...c,img:c.has_img?VIDE:null},`<p>×${c.n}${c.n>c.dispo?` (${c.n-c.dispo} en vente)`:''}</p>`+(c.dispo?`<button onclick="vendre(this,${c.id},${c.dispo})">Vendre</button>`:'<p>En vente</p>')).replace('<img ',`<img data-id="${c.id}" data-v="${c.v}" `)).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
+ s.innerHTML=`<p>${g.reduce((a,c)=>a+c.n,0)} cartes</p><div class="grid">${g.map(c=>carte({...c,img:c.has_img?VIDE:null},`<p>×${c.n}${c.n>c.dispo?` (${c.n-c.dispo} réservée(s))`:''}</p>`+(c.dispo?`<button onclick="vendre(this,${c.id},${c.dispo})">Vendre</button>`:'<p>Réservée</p>')).replace('<img ',`<img data-id="${c.id}" data-v="${c.v}" `)).join('')||'Ouvre un booster pour commencer ta collection.'}</div>`;
  trieur(s);
  voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
 },
@@ -209,8 +209,8 @@ async function taux(){
 }
 async function prix(){await ok(db.from('config').update({price:Math.max(0,parseInt($('prix').value)||0)}).eq('id',1));show()}
 show();
-</script><script src="vue3d.js?v=9"></script>
+</script><script src="vue3d.js?v=10"></script>
 <script src="inventaire.js?v=7"></script>
 <script src="nouveautes.js?v=5"></script>
-<script src="combat.js?v=3"></script>
+<script src="combat.js?v=4"></script>
 </body></html>

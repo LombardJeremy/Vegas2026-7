@@ -24,7 +24,7 @@ document.head.append(css);
 function ouvrir(carte){
  const copie=carte.cloneNode(true);
  copie.querySelectorAll('button,input').forEach(e=>e.remove());
- copie.querySelectorAll('p').forEach(p=>{if(/^×|^En vente$/.test(p.textContent))p.remove()});
+ copie.querySelectorAll('p').forEach(p=>{if(/^×|^Réservée$/.test(p.textContent))p.remove()});
  const rarete=copie.querySelector('p')?.textContent;
  const holo={'Épique':.09,'Légendaire':.15,'Prismatique':.22}[rarete];
  const v=document.createElement('div');v.id='v3';

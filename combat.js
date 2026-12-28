@@ -27,7 +27,8 @@ pages.Joueurs=async s=>{
  const e=await ok(db.rpc('duel_etat'));
  const occupe=['attente','admin','combat'].includes(e.duel?.statut);
  s.innerHTML=`<p>${occupe?'Un duel est déjà en cours.':e.reste?'Arène fermée encore '+duree(e.reste):e.pret?'Choisis ton adversaire.':'Pour défier : 10 cartes, 1 Épique ou mieux et 3 unités.'}</p>`+(e.joueurs.map(j=>`<div class="row"><b>${esc(j.pseudo)}</b> ${j.pret?'':'(pas encore prêt)'}<br><button data-j="${j.id}" ${occupe||e.reste||!e.pret||!j.pret?'disabled style="opacity:.4"':''}>Défier</button></div>`).join('')||'<p>Aucun autre joueur.</p>');
- s.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{await ok(db.rpc('duel_defier',{cible:b.dataset.j}));toast('Défi lancé !');show('Combat')});
+ s.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{const mise=await choisirMise();if(!mise)return;
+  await ok(db.rpc('duel_defier',{cible:b.dataset.j,mise}));toast('Défi lancé !');show('Combat')});
 };
 
 // Combat
@@ -41,7 +42,11 @@ pages.Combat=async s=>{
  if(d){
   const titre={attente:`En attente de la réponse de ${d.nb}`,admin:'En attente d’un admin',combat:`Manche ${d.manche} / 3`,fini:`Victoire de ${d.gagnant}`}[d.statut];
   s.insertAdjacentHTML('beforeend',`<div class="row"><b>${esc(d.na)} ⚔ ${esc(d.nb)}</b><br>${esc(titre)}${d.score?`<br>Score : ${d.score.a} – ${d.score.b}`:''}${d.prise?`<br>Carte perdue : <b>${esc(d.prise)}</b>`:''}</div>`);
-  if(d.statut=='attente'&&d.cote=='b'){bouton('Accepter le défi','duel_repondre',{d:d.id,ok:true});bouton('Refuser','duel_repondre',{d:d.id,ok:false})}
+  if(d.misea){const z=document.createElement('div');
+   z.innerHTML=`<h3>Cartes mises en jeu</h3><div class="face2"><div><h3>${esc(d.na)}</h3><div class="grid">${vue(d.misea)}</div></div><b>VS</b><div><h3>${esc(d.nb)}</h3><div class="grid">${d.miseb?vue(d.miseb):'<p>Pas encore choisie</p>'}</div></div></div>`;
+   s.append(z);voir.disconnect();z.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x))}
+  if(d.statut=='attente'&&d.cote=='b'){const acc=document.createElement('button');acc.textContent='Choisir ma mise et accepter';s.append(acc);
+   acc.onclick=async()=>{const mise=await choisirMise();if(!mise)return;try{await ok(db.rpc('duel_repondre',{d:d.id,ok:true,mise}))}finally{show()}};bouton('Refuser','duel_repondre',{d:d.id,ok:false})}
   if(d.statut=='admin'&&me.admin)bouton('C’est la bagarre !','duel_arbitrer',{d:d.id});
   if((me.admin&&d.statut!='fini')||(d.cote&&['attente','admin'].includes(d.statut)))bouton('Annuler le duel','duel_annuler',{d:d.id});
   (d.hist||[]).map((h,i)=>`<div class="row"><b>Manche ${i+1} : ${nom(h.g)}</b>${['a','b'].map(c=>`<br>${nom(c)} : ${esc(h[c].nom)} (${h[c].total})${h[c].bonus?`<br><small>✦ ${esc(h[c].bonus)}</small>`:''}`).join('')}</div>`).reverse().forEach(x=>s.insertAdjacentHTML('beforeend',x));
@@ -110,3 +115,17 @@ async function reveler(d){
 #res .vert{color:#4ade80}#res .rouge{color:#ff6b6b}.trophee{font-size:90px;animation:tampon .7s cubic-bezier(.2,1.8,.4,1)}
 @keyframes g{from{opacity:0;transform:translateX(-100vw)}}@keyframes dr{from{opacity:0;transform:translateX(100vw)}}@keyframes tampon{from{opacity:0;transform:scale(3)}}`;
 document.head.append(css)}
+
+// Choix de la carte mise en jeu
+async function choisirMise(){
+ const cartes=(await ok(db.rpc('galerie'))).filter(c=>c.dispo>0);
+ return new Promise(fini=>{
+  const o=document.createElement('div');o.id='res';
+  o.innerHTML=`<h2>Quelle carte mets-tu en jeu ?</h2><p>Si tu perds, ton adversaire la gagne.</p><button id="non">Annuler</button><div class="grid">${cartes.map(c=>vue(c,`<button data-c="${c.id}">Miser</button>`)).join('')}</div>`;
+  const clore=v=>{o.remove();fini(v)};
+  o.querySelector('#non').onclick=()=>clore(null);
+  o.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>clore(+b.dataset.c));
+  document.body.append(o);o.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
+ });
+}
+{const css=document.createElement('style');css.textContent=`#res .grid{width:100%;max-width:600px;flex:none}#res>button{flex:none}#v3{z-index:40!important}`;document.head.append(css)}
