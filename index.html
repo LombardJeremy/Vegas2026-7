@@ -53,7 +53,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeo
 const $id=(s,i)=>s.querySelector('#'+i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ok=async q=>{const {data,error}=await q;if(error){toast(error.message);throw error}return data};
-const carte=(c,extra='')=>`<div class="card" data-id="${c.id}" data-r="${c.rarity}" style="--r:${R[c.rarity-1][1]}">${c.img?`<img loading="lazy" decoding="async" src="${esc(c.img)}" alt="">`:'<div class="vide"></div>'}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p class="desc">${esc(c.descr)}</p>${extra}</div>`;
+let carte=(c,extra='')=>`<div class="card" data-id="${c.id}" data-r="${c.rarity}" style="--r:${R[c.rarity-1][1]}">${c.img?`<img loading="lazy" decoding="async" src="${esc(c.img)}" alt="">`:'<div class="vide"></div>'}<b>${esc(c.name)}</b><p>${R[c.rarity-1][0]}</p><p class="desc">${esc(c.descr)}</p>${extra}</div>`;
 
 function login(){
  app.innerHTML=`<h1>Mes cartes</h1><input id="mail" type="email" placeholder="E-mail"><input id="mdp" type="password" placeholder="Mot de passe (6 caractères min.)"><input id="pseudo" placeholder="Pseudo (pour créer un compte)" maxlength="20"><button onclick="auth(false)">Se connecter</button><button onclick="auth(true)">Créer un compte</button>`;
@@ -70,7 +70,7 @@ async function show(t=tab){
  const {data:{session}}=await db.auth.getSession();
  if(!session)return login();
  me=await ok(db.from('profiles').select().eq('id',session.user.id).single());
- const tabs=me.admin?['Boosters','Galerie','Ventes','Messages','Cartes','Joueurs','Réglages']:['Boosters','Galerie','Ventes','Messages'];
+ const tabs=me.admin?['Boosters','Galerie','Ventes','Messages','Cartes','Joueurs','Combat','Réglages']:['Boosters','Galerie','Ventes','Messages','Joueurs','Combat'];
  const haut=`<header><h1>${esc(me.pseudo)}, ${me.jetons} jetons</h1><button onclick="db.auth.signOut().then(login)">Quitter</button></header><nav>${tabs.map(x=>`<button class="${x==tab?'on':''}" onclick="show('${x}')">${x}</button>`).join('')}</nav>`;
  const s=document.createElement('section');s.id='s';
  await pages[t](s);
@@ -195,7 +195,7 @@ async function envoyer(){const body=$('txt').value.trim();if(!body)return;await 
 async function creer(){
  const name=$('n').value.trim();if(!name)return toast('Donne un nom à la carte');
  const img=cadre?.change?cadre.cv.toDataURL('image/jpeg',.8):null;
- const data={name,rarity:+$('r').value,descr:$('d').value};if(img)data.img=img;
+ const data={name,rarity:+$('r').value,descr:$('d').value,...combatChamps()};if(img)data.img=img;
  await ok(edit?db.from('cards').update(data).eq('id',edit).select().single():db.from('cards').insert(data));
  toast(edit?'Carte modifiée':'Carte créée');edit=null;show();
 }
@@ -210,6 +210,7 @@ async function taux(){
 async function prix(){await ok(db.from('config').update({price:Math.max(0,parseInt($('prix').value)||0)}).eq('id',1));show()}
 show();
 </script><script src="vue3d.js?v=9"></script>
-<script src="inventaire.js?v=6"></script>
-<script src="nouveautes.js?v=4"></script>
+<script src="inventaire.js?v=7"></script>
+<script src="nouveautes.js?v=5"></script>
+<script src="combat.js?v=1"></script>
 </body></html>

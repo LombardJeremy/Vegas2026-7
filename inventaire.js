@@ -11,7 +11,7 @@ pages.Joueurs=async s=>{
  }
  const id=vu;
  const joueur=await ok(db.from('profiles').select('pseudo').eq('id',id).single());
- const cartes=await ok(db.from('cards').select('id,name,rarity,descr,v,has_img').order('rarity').order('name'));
+ const cartes=await ok(db.from('cards').select('id,name,rarity,descr,v,has_img,kind,puissance,mult').order('rarity').order('name'));
  const nb={};
  for(let d=0;;d+=1000){const p=await ok(db.from('inv').select('card').eq('owner',id).order('id').range(d,d+999));p.forEach(v=>nb[v.card]=(nb[v.card]||0)+1);if(p.length<1000)break}
  const siennes=cartes.filter(c=>nb[c.id]);

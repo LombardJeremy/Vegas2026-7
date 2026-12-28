@@ -58,7 +58,7 @@ pages.Boosters=async s=>{
   const bouton=e.target;bouton.disabled=true;
   try{
    const avant=new Set((await mes()).map(x=>x.card));
-   const tirees=await ok(db.rpc('open_boosters',{q}).select('id,name,rarity,descr,v,has_img'));
+   const tirees=await ok(db.rpc('open_boosters',{q}).select('id,name,rarity,descr,v,has_img,kind,puissance,mult'));
    me.boosters-=q;montrer(tirees,avant,q);
   }catch(err){bouton.disabled=false;throw err}
  };
