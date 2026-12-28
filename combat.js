@@ -24,10 +24,12 @@ const vue=(c,extra='')=>carte({...c,img:c.has_img?VIDE:null},extra).replace('<im
 const joueursAdmin=pages.Joueurs;
 pages.Joueurs=async s=>{
  if(me.admin)return joueursAdmin(s);
- const e=await ok(db.rpc('duel_etat'));
+ const e=await ok(db.rpc('duel_etat'));vuDuel=empreinte(e);
  const occupe=['attente','admin','combat'].includes(e.duel?.statut);
- s.innerHTML=`<p>${occupe?'Un duel est déjà en cours.':e.reste?'Arène fermée encore '+duree(e.reste):e.pret?'Choisis ton adversaire.':'Pour défier : 10 cartes, 1 Épique ou mieux et 3 unités.'}</p>`+(e.joueurs.map(j=>`<div class="row"><b>${esc(j.pseudo)}</b> ${j.pret?'':'(pas encore prêt)'}<br><button data-j="${j.id}" ${occupe||e.reste||!e.pret||!j.pret?'disabled style="opacity:.4"':''}>Défier</button></div>`).join('')||'<p>Aucun autre joueur.</p>');
- s.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{const mise=await choisirMise();if(!mise)return;
+ s.innerHTML=`<p>${occupe?`Défis bloqués : ${esc(e.duel.na)} contre ${esc(e.duel.nb)} est en cours.`:e.reste?'Arène fermée encore '+duree(e.reste):e.pret?'Choisis ton adversaire.':'Pour défier : 10 cartes, 1 Épique ou mieux et 3 unités.'}</p>`+(e.joueurs.map(j=>`<div class="row"><b>${esc(j.pseudo)}</b> ${j.pret?'':'(pas encore prêt)'}<br><button data-j="${j.id}" ${occupe||e.reste||!e.pret||!j.pret?'disabled style="opacity:.4"':''}>Défier</button></div>`).join('')||'<p>Aucun autre joueur.</p>');
+ s.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{const x=await ok(db.rpc('duel_etat'));
+  if(['attente','admin','combat'].includes(x.duel?.statut)){toast('Un défi est déjà lancé');return show()}
+  const mise=await choisirMise();if(!mise)return;
   await ok(db.rpc('duel_defier',{cible:b.dataset.j,mise}));toast('Défi lancé !');show('Combat')});
 };
 
@@ -71,9 +73,9 @@ pages.Combat=async s=>{
 };
 // actualisation automatique de l'écran de combat
 setInterval(async()=>{
- if(tab!='Combat'||!me||document.hidden||document.querySelector('#v3,#res'))return;
+ if(!['Combat','Joueurs'].includes(tab)||(tab=='Joueurs'&&me?.admin)||!me||document.hidden||document.querySelector('#v3,#res'))return;
  const {data}=await db.rpc('duel_etat');
- if(data&&tab=='Combat'&&empreinte(data)!=vuDuel){vuDuel=empreinte(data);show()}
+ if(data&&['Combat','Joueurs'].includes(tab)&&empreinte(data)!=vuDuel){vuDuel=empreinte(data);show()}
 },4000);
 
 // Écrans de résultat (chaque manche, puis le duel), vus une seule fois par appareil
