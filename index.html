@@ -40,7 +40,7 @@ nav button{margin:0;padding:6px 2px;font-size:13px}
 .card b{margin-top:6px}.card .desc+*{margin-top:auto}
 .card[data-r="6"]{border-color:transparent;background:linear-gradient(var(--box),var(--box)) padding-box,conic-gradient(#f06,#fc0,#3f9,#0cf,#c4f,#f06) border-box}
 </style>
-<link rel="stylesheet" href="style.css?v=2"></head><body><div id="toast" role="status"></div><main id="app">Chargement…</main>
+<link rel="stylesheet" href="style.css?v=3"></head><body><div id="toast" role="status"></div><main id="app">Chargement…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
@@ -71,7 +71,7 @@ async function show(t=tab){
  if(!session)return login();
  me=await ok(db.from('profiles').select().eq('id',session.user.id).single());
  const tabs=me.admin?['Boosters','Galerie','Ventes','Messages','Cartes','Joueurs','Combat','Réglages']:['Boosters','Galerie','Ventes','Messages','Joueurs','Combat'];
- const haut=`<header><h1>${esc(me.pseudo)}, ${me.jetons} jetons</h1><button onclick="db.auth.signOut().then(login)">Quitter</button></header><nav>${tabs.map(x=>`<button class="${x==tab?'on':''}" onclick="show('${x}')">${x}</button>`).join('')}</nav>`;
+ const haut=`<header><h1>${esc(me.pseudo)}, ${me.jetons} jetons</h1><button onclick="db.auth.signOut().then(login)">Se déconnecter</button></header><nav>${tabs.map(x=>`<button class="${x==tab?'on':''}" onclick="show('${x}')">${x}</button>`).join('')}</nav>`;
  const s=document.createElement('section');s.id='s';
  await pages[t](s);
  if(moi!=tour)return;
