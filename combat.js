@@ -64,6 +64,14 @@ pages.Combat=async s=>{
    zone.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{zone.querySelectorAll('[data-x]').forEach(x=>x.disabled=true);try{await ok(db.rpc('duel_jouer',{d:d.id,x:+b.dataset.x}))}finally{show()}});
    voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
   }
+  if(!d.cote){
+   s.insertAdjacentHTML('afterbegin','<div class="row"><b>👁 Mode spectateur</b><br>Tu regardes le duel en direct.</div>');
+   if(d.statut=='combat'&&d.champa){
+    const z=document.createElement('div'),camp=c=>{const k=d['champ'+c];return `<div><h3>${nom(c)}</h3><div class="grid">${vue(k)}</div><div class="force">⚔ ${k.puissance??PUISS[k.rarity-1]}</div><p>${d['joue'+c]?'✔ Carte jouée':'⏳ Réfléchit…'}</p></div>`};
+    z.innerHTML=`<div class="face2">${camp('a')}<b>VS</b>${camp('b')}</div>`;
+    s.querySelectorAll('.row')[1].after(z);voir.disconnect();s.querySelectorAll('img[data-id]').forEach(x=>voir.observe(x));
+   }
+  }
   reveler(d);
  }else s.insertAdjacentHTML('beforeend','<p>Aucun combat pour le moment. Lance un défi depuis l’onglet Joueurs.</p>');
  if(me.admin){

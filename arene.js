@@ -61,6 +61,7 @@ async function manche(d,h,i,score){
   await anim($q('.'+cible+' .pose'),[{transform:'none',filter:'none'},{transform:'scale(1.08) rotate(3deg)',filter:`drop-shadow(0 0 25px ${m>=1?'#4ade80':'#ff3b3b'})`},{transform:'rotate(-3deg)'},{transform:'none',filter:'none'}],600);
   await compter(cible,val[cible]*m);await pause(400);
  }
+ if(h.det.a.cible&&h.det.a.cible==h.det.b.cible){scene.innerHTML=`<h2>Double effet sur ${esc(nom(h.det.a.cible))} !</h2>`;await pause(1200)}
  // 3. le choc
  scene.innerHTML='<h2>⚔ Choc !</h2>';await pause(500);
  const x=$q('.a .pose'),y=$q('.b .pose');
