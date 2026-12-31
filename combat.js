@@ -95,7 +95,8 @@ async function reveler(d){
   score[h.g]++;if(i<vu.n)continue;
   const camp=c=>`<div class="camp ${c} ${h.g==c?'gagne':'perd'}"><small>${nom(c)}</small><b>${esc(h[c].nom)}</b><div class="force">${h[c].total}</div>${h[c].bonus?`<small>✦ ${esc(h[c].bonus)}</small>`:''}</div>`;
   const verdict=!d.cote?nom(h.g)+' remporte la manche':h.g==d.cote?'MANCHE GAGNÉE':'MANCHE PERDUE';
-  await ecran(`<p>Manche ${i+1} / 3</p>${camp('a')}<p>VS</p>${camp('b')}<h2 class="${d.cote&&h.g!=d.cote?'rouge':'vert'}">${verdict}</h2><p>Score : ${nom('a')} ${score.a} – ${score.b} ${nom('b')}</p>`);
+  if(h.det)await manche(d,h,i,{...score});
+  else await ecran(`<p>Manche ${i+1} / 3</p>${camp('a')}<p>VS</p>${camp('b')}<h2 class="${d.cote&&h.g!=d.cote?'rouge':'vert'}">${verdict}</h2><p>Score : ${nom('a')} ${score.a} – ${score.b} ${nom('b')}</p>`);
   vu.n=i+1;garder();
  }
  if(d.statut=='fini'&&!vu.fin){
