@@ -76,7 +76,7 @@ setInterval(async()=>{
  if(!['Combat','Joueurs'].includes(tab)||(tab=='Joueurs'&&me?.admin)||!me||document.hidden||document.querySelector('#v3,#res'))return;
  const {data}=await db.rpc('duel_etat');
  if(data&&['Combat','Joueurs'].includes(tab)&&empreinte(data)!=vuDuel){vuDuel=empreinte(data);show()}
-},4000);
+},1000);
 
 // Écrans de résultat (chaque manche, puis le duel), vus une seule fois par appareil
 function ecran(html){return new Promise(fini=>{

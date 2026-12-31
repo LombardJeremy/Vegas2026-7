@@ -20,12 +20,10 @@ async function manche(d,h,i,score){
  const pause=ms=>new Promise(r=>setTimeout(r,vite?0:ms));
  const anim=async(el,etapes,ms,o={})=>{const a=el.animate(etapes,{duration:vite?1:ms,fill:'forwards',easing:'ease-in-out',...o});await a.finished};
  const o=document.createElement('div');o.id='res';o.onclick=e=>e.stopPropagation();
- o.innerHTML=`<div class="sc"><p>Manche ${i+1}</p><div class="duel">${['a','b'].map(c=>`<div class="${c}"><div class="nom">${esc(nom(c))}</div><div class="pose">${voirCarte(h.det[c].champ)}</div><div class="force">${P(h.det[c].champ)}</div></div>`).join('')}</div><div class="scene"></div><button>Passer l’animation</button></div><div id="flash"></div>`;
+ o.innerHTML=`<div class="sc"><p>Manche ${i+1}</p><div class="duel">${['a','b'].map(c=>`<div class="${c}"><div class="nom">${esc(nom(c))}</div><div class="pose">${voirCarte(h.det[c].champ)}</div><div class="force">${P(h.det[c].champ)}</div></div>`).join('')}</div><div class="scene"></div><button>Continuer</button></div><div id="flash"></div>`;
  document.body.append(o);
  const $q=x=>o.querySelector(x),scene=$q('.scene'),bouton=$q('button'),val={a:P(h.det.a.champ),b:P(h.det.b.champ)};
- let suite=null;
- const passer=()=>{vite=true;o.getAnimations({subtree:true}).forEach(a=>a.finish());suite?.()};
- bouton.onclick=passer;
+ bouton.hidden=true;
  const compter=async(c,v)=>{const el=$q('.'+c+' .force'),de=val[c];val[c]=v;
   el.style.color=v>de?'#4ade80':v<de?'#ff6b6b':'';
   for(let k=1;k<=15;k++){el.textContent=Math.round((de+(v-de)*k/15)*10)/10;await pause(30)}
@@ -51,11 +49,14 @@ async function manche(d,h,i,score){
   const m=Number(k.mult??1);
   const effet=m==1?'Ne change rien (×1)':m==0?'Fait tomber la puissance à 0':m<0?`Malus : rend la puissance négative (×${m})`:m>1?`Bonus : multiplie la puissance par ${m}`:`Malus : multiplie la puissance par ${m}`;
   const r=v=>Math.round(v*10)/10;
-  scene.innerHTML=`<p>${esc(nom(c))} joue un événement</p><div class="evt ${m>1?'bonus':m<1?'malus':''}">${imgs[k.id]?`<img src="${esc(imgs[k.id])}" alt="">`:''}<div><b>✦ ${esc(k.name)}</b><br>${effet}${k.descr?`<br><small>${esc(k.descr)}</small>`:''}</div></div>${['a','b'].map(x=>`<div class="issue">Si la pièce tombe sur <b>${esc(nom(x))}</b> : ${r(val[x])} → <b>${r(val[x]*m)}</b></div>`).join('')}<button class="go">Lancer la pièce</button>`;
-  const go=scene.querySelector('.go'),attente=new Promise(fin=>{suite=fin;go.onclick=fin});
+  scene.innerHTML=`<p>${esc(nom(c))} joue un événement</p><div class="evt ${m>1?'bonus':m<1?'malus':''}">${imgs[k.id]?`<img src="${esc(imgs[k.id])}" alt="">`:''}<div><b>✦ ${esc(k.name)}</b><br>${effet}${k.descr?`<br><small>${esc(k.descr)}</small>`:''}</div></div>${['a','b'].map(x=>`<div class="issue">Si la pièce tombe sur <b>${esc(nom(x))}</b> : ${r(val[x])} → <b>${r(val[x]*m)}</b></div>`).join('')}${d.cote==c?'<button class="go">Lancer la pièce</button>':`<p><b>En attente : ${esc(nom(c))} lance la pièce…</b></p>`}`;
+  const go=scene.querySelector('.go'),attente=go&&new Promise(fin=>go.onclick=()=>{go.disabled=true;fin()});
   await anim(scene.querySelector('.evt'),[{transform:'scale(.2)',opacity:0},{transform:'scale(1.08)',opacity:1},{transform:'scale(1)'}],500);
-  go.scrollIntoView({behavior:'smooth',block:'nearest'});
-  if(!vite)await attente;suite=null;
+  scene.lastElementChild.scrollIntoView({behavior:'smooth',block:'nearest'});
+  const piece={d:d.id,m:i+1,c};
+  if(go){await attente;await db.rpc('duel_lancer',piece)}
+  // l'autre écran suit dès que la pièce est lancée (45 s maximum si le joueur est absent)
+  else for(const debut=Date.now();Date.now()-debut<45000;){if((await db.rpc('duel_lance',piece)).data)break;await new Promise(r=>setTimeout(r,600))}
   await lancer(cible,`Qui subit le ×${m} ?`);
   await anim($q('.'+cible+' .pose'),[{transform:'none',filter:'none'},{transform:'scale(1.08) rotate(3deg)',filter:`drop-shadow(0 0 25px ${m>=1?'#4ade80':'#ff3b3b'})`},{transform:'rotate(-3deg)'},{transform:'none',filter:'none'}],600);
   await compter(cible,val[cible]*m);await pause(400);
@@ -74,6 +75,6 @@ async function manche(d,h,i,score){
   anim($q('.'+p+' .pose'),[{transform:'none',filter:'none',opacity:1},{transform:`translateY(30px) rotate(${p=='a'?-14:14}deg) scale(.85)`,filter:'grayscale(1)',opacity:.5}],500)]);
  const perdu=d.cote&&h.g!=d.cote;
  scene.innerHTML=`<h2 class="${perdu?'rouge':'vert'}">${!d.cote?esc(nom(h.g))+' remporte la manche':perdu?'MANCHE PERDUE':'MANCHE GAGNÉE'}</h2><p>${esc(d.na)} ${score.a} – ${score.b} ${esc(d.nb)}</p>`;
- bouton.textContent='Continuer';
+ bouton.hidden=false;bouton.scrollIntoView({behavior:'smooth',block:'nearest'});
  await new Promise(fini=>bouton.onclick=()=>{o.remove();fini()});
 }
