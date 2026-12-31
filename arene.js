@@ -5,7 +5,7 @@
 .duel .card{text-align:left;--box:#17353a;--ink:#e6f2ef;color:#e6f2ef}.duel .stat{display:none}
 .duel .force{font-size:44px}.duel .nom{font-weight:800;margin-bottom:6px}
 .scene{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;perspective:700px}
-.scene h2{margin:0}.scene .evt{font-size:20px;font-weight:800;border:3px solid #c4f;border-radius:12px;padding:8px 14px;background:#2a1c48}
+.scene h2{margin:0}.scene .evt{display:flex;gap:10px;align-items:center;text-align:left;font-size:17px;border:3px solid #c4f;border-radius:12px;padding:8px 12px;background:#2a1c48}.scene .evt img{width:72px;height:72px;border-radius:8px;flex:none}.scene .evt.bonus{border-color:#4ade80}.scene .evt.malus{border-color:#ff6b6b}.scene p{margin:0}.issue{font-size:15px}
 .piece{width:96px;height:96px;position:relative;transform-style:preserve-3d}
 .piece span{position:absolute;inset:0;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;overflow:hidden;color:#2b1d00;background:radial-gradient(circle at 35% 30%,#fff3b0,#e0a100 70%);border:5px solid #b97f00;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .piece span+span{transform:rotateY(180deg);color:#102030;background:radial-gradient(circle at 35% 30%,#fff,#9fb4c4 70%);border-color:#70889a}
@@ -23,7 +23,9 @@ async function manche(d,h,i,score){
  o.innerHTML=`<div class="sc"><p>Manche ${i+1}</p><div class="duel">${['a','b'].map(c=>`<div class="${c}"><div class="nom">${esc(nom(c))}</div><div class="pose">${voirCarte(h.det[c].champ)}</div><div class="force">${P(h.det[c].champ)}</div></div>`).join('')}</div><div class="scene"></div><button>Passer l’animation</button></div><div id="flash"></div>`;
  document.body.append(o);
  const $q=x=>o.querySelector(x),scene=$q('.scene'),bouton=$q('button'),val={a:P(h.det.a.champ),b:P(h.det.b.champ)};
- bouton.onclick=()=>{vite=true;o.getAnimations({subtree:true}).forEach(a=>a.finish())};
+ let suite=null;
+ const passer=()=>{vite=true;o.getAnimations({subtree:true}).forEach(a=>a.finish());suite?.()};
+ bouton.onclick=passer;
  const compter=async(c,v)=>{const el=$q('.'+c+' .force'),de=val[c];val[c]=v;
   el.style.color=v>de?'#4ade80':v<de?'#ff6b6b':'';
   for(let k=1;k<=15;k++){el.textContent=Math.round((de+(v-de)*k/15)*10)/10;await pause(30)}
@@ -47,8 +49,13 @@ async function manche(d,h,i,score){
  // 2. événements, une pièce chacun
  for(const c of ['a','b']){const k=h.det[c].carte,cible=h.det[c].cible;if(!cible)continue;
   const m=Number(k.mult??1);
-  scene.innerHTML=`<p>${esc(nom(c))} déclenche</p><div class="evt">✦ ${esc(k.name)} ×${m}</div>`;
-  await anim(scene.querySelector('.evt'),[{transform:'scale(.2) rotate(-20deg)',opacity:0},{transform:'scale(1.15)',opacity:1},{transform:'scale(1)'}],500);await pause(700);
+  const effet=m==1?'Ne change rien (×1)':m==0?'Fait tomber la puissance à 0':m<0?`Malus : rend la puissance négative (×${m})`:m>1?`Bonus : multiplie la puissance par ${m}`:`Malus : multiplie la puissance par ${m}`;
+  const r=v=>Math.round(v*10)/10;
+  scene.innerHTML=`<p>${esc(nom(c))} joue un événement</p><div class="evt ${m>1?'bonus':m<1?'malus':''}">${imgs[k.id]?`<img src="${esc(imgs[k.id])}" alt="">`:''}<div><b>✦ ${esc(k.name)}</b><br>${effet}${k.descr?`<br><small>${esc(k.descr)}</small>`:''}</div></div>${['a','b'].map(x=>`<div class="issue">Si la pièce tombe sur <b>${esc(nom(x))}</b> : ${r(val[x])} → <b>${r(val[x]*m)}</b></div>`).join('')}<button class="go">Lancer la pièce</button>`;
+  const go=scene.querySelector('.go'),attente=new Promise(fin=>{suite=fin;go.onclick=fin});
+  await anim(scene.querySelector('.evt'),[{transform:'scale(.2)',opacity:0},{transform:'scale(1.08)',opacity:1},{transform:'scale(1)'}],500);
+  go.scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(!vite)await attente;suite=null;
   await lancer(cible,`Qui subit le ×${m} ?`);
   await anim($q('.'+cible+' .pose'),[{transform:'none',filter:'none'},{transform:'scale(1.08) rotate(3deg)',filter:`drop-shadow(0 0 25px ${m>=1?'#4ade80':'#ff3b3b'})`},{transform:'rotate(-3deg)'},{transform:'none',filter:'none'}],600);
   await compter(cible,val[cible]*m);await pause(400);
